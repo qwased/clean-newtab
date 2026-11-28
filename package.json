@@ -1,0 +1,13 @@
+{
+  "name": "clean-newtab",
+  "version": "2.0.0",
+  "private": true,
+  "description": "清简新标签页（Chrome / Edge 扩展）。扩展本身零依赖、无需构建；本文件只用于运行测试。",
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"tests/unit/*.test.js\"",
+    "test:e2e": "node tests/e2e/smoke.mjs",
+    "preview": "node tests/e2e/preview.mjs",
+    "package": "node scripts/package.mjs"
+  }
+}

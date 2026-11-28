@@ -1,0 +1,22 @@
+/*
+ * 样式入口。
+ *
+ * 样式按「层」组织，后面的层覆盖前面的层，与选择器优先级无关：
+ *   tokens      设计令牌（颜色、圆角、阴影、时长）
+ *   base        元素默认样式与全局规则
+ *   components  与业务无关的通用组件（按钮、输入框、弹窗、菜单、提示条…）
+ *   features    页面布局与各功能独有的样式
+ *
+ * 功能独有的样式放在功能目录里，与它的 JS 放在一起。
+ * 视觉规范见 docs/DESIGN.md。
+ */
+@layer tokens, base, components, features;
+
+@import url("tokens.css") layer(tokens);
+@import url("base.css") layer(base);
+@import url("controls.css") layer(components);
+@import url("overlays.css") layer(components);
+@import url("layout.css") layer(features);
+@import url("../features/search/search.css") layer(features);
+@import url("../features/shortcuts/shortcuts.css") layer(features);
+@import url("../features/wallpaper/wallpaper.css") layer(features);

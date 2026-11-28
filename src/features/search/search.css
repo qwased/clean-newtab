@@ -1,0 +1,151 @@
+/* 搜索栏与搜索引擎管理。见 docs/DESIGN.md 第 4.2 节 */
+
+/* ---------- 搜索栏（search-bar.js） ---------- */
+
+.search {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  width: min(600px, 100%);
+  height: 52px;
+  padding: 0 8px 0 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  backdrop-filter: var(--blur);
+  transition: border-color var(--fast) var(--ease), box-shadow var(--fast) var(--ease);
+}
+
+.search:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow-sm);
+}
+
+/* 引擎切换按钮，右侧用一条竖线与输入框隔开 */
+.search__engine {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
+.search__engine::after {
+  width: 1px;
+  height: 20px;
+  margin-inline: 6px 2px;
+  background: var(--line);
+  content: "";
+}
+
+.search__engine-btn {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  height: 36px;
+  padding: 0 6px 0 8px;
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+  transition: background-color var(--fast) var(--ease);
+}
+
+.search__engine-btn:hover,
+.search__engine-btn[aria-expanded="true"] {
+  background: var(--hover);
+}
+
+.search__menu {
+  position: absolute;
+  top: calc(100% + 14px);
+  left: -6px;
+  min-width: 200px;
+}
+
+.search__input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 8px;
+  border: 0;
+  outline: 0;
+  font-size: 16px;
+  background: none;
+}
+
+.search__input::placeholder {
+  color: var(--text-faint);
+}
+
+/* ---------- 引擎图标（engine-icon.js）：品牌 SVG 或首字徽章 ---------- */
+
+.engine-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  overflow: hidden;
+  border-radius: 6px;
+  font-size: 11px;
+  /* 单色品牌图标（如 GitHub）用 currentColor，跟随主题文字色 */
+  color: var(--text);
+}
+
+/* ---------- 搜索引擎管理（engine-manager-dialog.js） ---------- */
+
+.dialog--engines {
+  width: min(520px, calc(100vw - 32px));
+}
+
+.engine-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: min(21vh, 168px);
+  padding-right: 2px;
+  overflow-y: auto;
+}
+
+.engine-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 6px 6px 6px 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+}
+
+.engine-row__info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.engine-row__title {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.engine-row__name {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.engine-row__url {
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.engine-row__actions {
+  display: flex;
+  flex: none;
+}

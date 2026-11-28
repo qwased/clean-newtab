@@ -1,0 +1,229 @@
+/* 快捷方式网格与编辑弹窗。见 docs/DESIGN.md 第 4.3 节 */
+
+/* ---------- 网格（shortcut-grid.js） ---------- */
+
+.shortcuts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 96px);
+  gap: 12px 8px;
+  justify-content: center;
+  width: min(720px, 100%);
+  transition: opacity var(--slow) var(--ease);
+}
+
+/* 配置读入之前先不显示，读完后淡入，避免内容突然跳出来 */
+html:not([data-ready]) .shortcuts {
+  opacity: 0;
+}
+
+.shortcut {
+  position: relative;
+  width: 96px;
+}
+
+/* 卡片主体：图标底 + 名称。「添加」按钮与普通卡片共用这套排版 */
+.shortcut__link,
+.shortcut--add {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  padding: 8px 4px;
+  border-radius: var(--radius-lg);
+  color: inherit;
+  text-decoration: none;
+  outline-offset: -2px;
+  user-select: none;
+}
+
+.shortcut__link:hover {
+  text-decoration: none;
+}
+
+.shortcut__tile {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  font-size: 22px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  backdrop-filter: var(--blur);
+  transition: transform var(--fast) var(--ease), box-shadow var(--fast) var(--ease),
+    border-color var(--fast) var(--ease), color var(--fast) var(--ease);
+}
+
+.shortcut__link:hover .shortcut__tile,
+.shortcut--add:hover .shortcut__tile {
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+
+.shortcut__name {
+  max-width: 100%;
+  padding: 1px 6px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  font-size: 12.5px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 壁纸上的名称加一小块玻璃底，保证在任何图片上都能看清 */
+[data-wallpaper] .shortcut__name {
+  background: var(--surface);
+  backdrop-filter: var(--blur);
+}
+
+/* 站点图标（site-icons/site-icon.js） */
+.site-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  object-fit: contain;
+}
+
+/* ---------- 「添加」按钮 ---------- */
+
+.shortcut--add {
+  color: var(--text-faint);
+}
+
+.shortcut--add .shortcut__tile {
+  border: 1.5px dashed var(--line-strong);
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.shortcut--add:hover {
+  color: var(--accent);
+}
+
+.shortcut--add:hover .shortcut__tile {
+  border-color: var(--accent);
+  box-shadow: none;
+}
+
+[data-wallpaper] .shortcut--add {
+  color: var(--text-muted);
+}
+
+[data-wallpaper] .shortcut--add .shortcut__tile {
+  background: var(--surface);
+  backdrop-filter: var(--blur);
+}
+
+/* ---------- 卡片右上角的徽标按钮 ---------- */
+
+.shortcut__badge {
+  position: absolute;
+  top: -1px;
+  right: 9px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--text-muted);
+  background: var(--surface-solid);
+  box-shadow: var(--shadow-sm);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--fast) var(--ease), background-color var(--fast) var(--ease),
+    color var(--fast) var(--ease);
+}
+
+/* 平时：悬停（或键盘聚焦）时浮出「编辑」 */
+.shortcut:hover .shortcut__badge--edit,
+.shortcut__badge--edit:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.shortcut__badge--edit:hover {
+  color: var(--accent);
+}
+
+/* 整理模式：换成常驻的「删除」 */
+.shortcut__badge--remove,
+.is-editing .shortcut__badge--edit {
+  display: none;
+}
+
+.is-editing .shortcut__badge--remove {
+  display: grid;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.shortcut__badge--remove:hover {
+  border-color: transparent;
+  color: var(--on-danger);
+  background: var(--danger);
+}
+
+/* ---------- 整理模式与拖拽（ui/drag-sort.js） ---------- */
+
+.is-editing .shortcut[data-id],
+.is-editing .shortcut__link {
+  cursor: grab;
+  /* 触摸屏上按住拖动时不要滚动页面 */
+  touch-action: none;
+}
+
+.shortcut.is-dragging .shortcut__tile {
+  box-shadow: var(--shadow-lg);
+}
+
+/* 被拖走的卡片在原位置留下的占位：一个与图标底等大的虚线框 */
+.shortcuts .drag-placeholder::before {
+  display: block;
+  width: 60px;
+  height: 60px;
+  margin: 8px auto 0;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: var(--radius-lg);
+  content: "";
+}
+
+/* ---------- 编辑弹窗里的图标预览（shortcut-dialog.js） ---------- */
+
+.icon-editor {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.icon-editor__preview {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 18px;
+  color: var(--text-faint);
+  background: var(--surface-sunken);
+}
+
+.icon-editor__preview .site-icon {
+  width: 28px;
+  height: 28px;
+}
+
+.icon-editor__side {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+  min-width: 0;
+}

@@ -1,0 +1,132 @@
+/* 壁纸弹窗（wallpaper-dialog.js） */
+
+.dialog--wallpaper {
+  width: min(880px, calc(100vw - 32px));
+}
+
+/* 当前壁纸条 */
+.wp-current {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 8px 8px 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+}
+
+.wp-current__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.wp-current__title {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 一行控件，放不下时自动换行；wp-row__end 靠右 */
+.wp-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+}
+
+.wp-row__end {
+  margin-left: auto;
+}
+
+/* 缩略图网格：只有这一块滚动，上下的控件始终可见 */
+.wp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 14px 12px;
+  align-content: start;
+  height: clamp(160px, 34vh, 360px);
+  /* 给选中态的描边留出位置，否则会被滚动容器裁掉 */
+  padding: 4px;
+  margin: -4px;
+  overflow-y: auto;
+}
+
+.wp-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  text-align: left;
+  border-radius: var(--radius-md);
+}
+
+.wp-card__frame {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  transition: outline-color var(--fast) var(--ease);
+}
+
+.wp-card__thumb {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform var(--slow) var(--ease), filter var(--fast) var(--ease);
+}
+
+.wp-card:hover .wp-card__thumb {
+  transform: scale(1.03);
+}
+
+.wp-card__date {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.wp-card__title {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 正在使用的壁纸 */
+.wp-card.is-active .wp-card__frame {
+  outline-color: var(--accent);
+}
+
+/* 下载中：压暗缩略图并显示转圈 */
+.wp-card.is-loading .wp-card__thumb {
+  filter: brightness(0.55);
+}
+
+.wp-card.is-loading .wp-card__frame::after {
+  position: absolute;
+  inset: 0;
+  width: 22px;
+  height: 22px;
+  margin: auto;
+  border: 2px solid rgb(255 255 255 / 35%);
+  border-top-color: #fff;
+  border-radius: 50%;
+  content: "";
+  animation: spin 800ms linear infinite;
+}
+
+.wp-footer {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}

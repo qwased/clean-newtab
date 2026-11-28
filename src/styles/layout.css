@@ -1,0 +1,97 @@
+/* 页面布局：壁纸层、右上角工具栏、居中的主体区域、时钟。见 docs/DESIGN.md 第 2、5 节 */
+
+/* ---------- 壁纸层（features/wallpaper/wallpaper-layer.js） ---------- */
+
+.wallpaper {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: center / cover no-repeat;
+  opacity: 0;
+  transition: opacity 600ms var(--ease);
+}
+
+[data-wallpaper] .wallpaper {
+  opacity: 1;
+}
+
+/* ---------- 工具栏 ---------- */
+
+.topbar {
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 10;
+  padding: 14px 18px;
+}
+
+.toolbar {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  transition: background-color var(--slow) var(--ease), border-color var(--slow) var(--ease);
+}
+
+/* 有壁纸时整条工具栏变成玻璃胶囊，保证图标在任何图片上都看得清 */
+[data-wallpaper] .toolbar {
+  border-color: var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  backdrop-filter: var(--blur);
+}
+
+[data-wallpaper] .toolbar .icon-btn:not([aria-pressed="true"]) {
+  color: var(--text);
+}
+
+/* ---------- 主体 ---------- */
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  align-items: center;
+  min-height: 100vh;
+  padding: clamp(72px, 18vh, 200px) 24px 64px;
+}
+
+/* ---------- 时钟（features/clock） ---------- */
+
+.hero {
+  text-align: center;
+  user-select: none;
+}
+
+.hero__time {
+  display: block;
+  font-size: clamp(56px, 9vw, 92px);
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.hero__date {
+  margin-top: 12px;
+  font-size: 15px;
+  color: var(--text-muted);
+}
+
+/* 壁纸上的文字：不给图片叠遮罩，靠白字 + 柔和投影保证可读 */
+[data-wallpaper] .hero,
+[data-wallpaper] .hero__date {
+  color: #fff;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 35%), 0 4px 24px rgb(0 0 0 / 35%);
+}
+
+@media (width < 560px) {
+  .topbar {
+    padding: 10px 12px;
+  }
+
+  .stage {
+    padding-inline: 16px;
+  }
+}

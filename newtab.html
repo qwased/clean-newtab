@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="auto">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>新标签页</title>
+  <!-- 首屏引导：同步执行，在第一帧之前套用上次的主题。扩展页面禁止内联脚本，所以是外部文件 -->
+  <script src="src/boot.js"></script>
+  <link rel="stylesheet" href="src/styles/index.css">
+  <script type="module" src="src/main.js"></script>
+</head>
+<body>
+  <!--
+    这里只有页面的静态骨架。
+    · data-ref="名字" 的元素由对应的功能模块通过 collectRefs() 取用
+    · <i data-icon="名字"> 是图标占位符，启动时由 hydrateIcons() 换成 SVG
+    · 所有弹窗、菜单、提示条都由各自的模块在运行时创建，不写在这里
+  -->
+
+  <!-- 壁纸背景层（features/wallpaper/wallpaper-layer.js） -->
+  <div class="wallpaper" id="wallpaper" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <nav class="toolbar" id="toolbar" aria-label="页面工具">
+      <button type="button" class="icon-btn" data-ref="wallpaperBtn" title="壁纸" aria-label="壁纸">
+        <i data-icon="image"></i>
+      </button>
+      <button type="button" class="icon-btn" data-ref="editBtn" title="整理快捷方式" aria-label="整理快捷方式" aria-pressed="false">
+        <i data-icon="edit"></i><span class="icon-btn__label">完成</span>
+      </button>
+      <button type="button" class="icon-btn" data-ref="backupBtn" title="备份与恢复" aria-label="备份与恢复">
+        <i data-icon="archive"></i>
+      </button>
+      <button type="button" class="icon-btn" data-ref="appearanceBtn" title="外观" aria-label="外观"
+              aria-haspopup="dialog" aria-expanded="false">
+        <i data-icon="contrast"></i>
+      </button>
+    </nav>
+  </header>
+
+  <main class="stage">
+    <!-- 时钟（features/clock） -->
+    <section class="hero" id="clock" aria-label="当前时间">
+      <time class="hero__time" data-ref="time">&nbsp;</time>
+      <p class="hero__date" data-ref="date">&nbsp;</p>
+    </section>
+
+    <!-- 搜索栏（features/search/search-bar.js） -->
+    <form class="search" id="search" role="search" autocomplete="off">
+      <div class="search__engine">
+        <button type="button" class="search__engine-btn" data-ref="engineBtn"
+                aria-haspopup="listbox" aria-expanded="false" aria-label="切换搜索引擎">
+          <span class="search__engine-icon" data-ref="engineIcon"></span>
+          <i data-icon="chevron-down" data-size="14"></i>
+        </button>
+        <div class="menu search__menu" data-ref="menu" hidden>
+          <div class="menu__group" role="listbox" aria-label="搜索引擎" data-ref="engineList"></div>
+          <div class="menu__divider" role="separator"></div>
+          <button type="button" class="menu__item" data-ref="manageBtn">
+            <i data-icon="sliders" data-size="16"></i><span class="menu__label">管理搜索引擎</span>
+          </button>
+        </div>
+      </div>
+      <input class="search__input" data-ref="input" type="text" name="q" aria-label="搜索"
+             autofocus spellcheck="false" enterkeyhint="search">
+      <button type="button" class="icon-btn icon-btn--plain" data-ref="clearBtn" aria-label="清空" hidden>
+        <i data-icon="x" data-size="16"></i>
+      </button>
+      <button type="submit" class="icon-btn icon-btn--plain" title="搜索" aria-label="搜索">
+        <i data-icon="search"></i>
+      </button>
+    </form>
+
+    <!-- 快捷方式网格（features/shortcuts/shortcut-grid.js） -->
+    <section class="shortcuts" id="shortcuts" aria-label="快捷方式"></section>
+  </main>
+</body>
+</html>

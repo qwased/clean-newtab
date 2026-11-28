@@ -1,0 +1,251 @@
+/* 浮在页面之上的组件：弹窗、菜单、浮层面板、提示条。规范见 docs/DESIGN.md 第 4.6–4.8 节 */
+
+/* ---------- 弹窗（ui/dialog.js） ---------- */
+
+.dialog {
+  width: min(440px, calc(100vw - 32px));
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  color: inherit;
+  background: none;
+}
+
+.dialog[open] {
+  animation: rise-in var(--normal) var(--ease);
+}
+
+.dialog::backdrop {
+  background: var(--backdrop);
+  backdrop-filter: blur(6px);
+  animation: fade-in var(--normal) var(--ease);
+}
+
+.dialog--confirm {
+  width: min(380px, calc(100vw - 32px));
+}
+
+.dialog__panel {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 64px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  background: var(--surface-solid);
+  box-shadow: var(--shadow-lg);
+}
+
+.dialog__header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 14px 12px 24px;
+}
+
+.dialog__title {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.dialog__body > form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.dialog__body {
+  padding: 6px 24px 24px;
+  overflow-y: auto;
+}
+
+.dialog__body > :not([hidden]) ~ :not([hidden]) {
+  margin-top: 18px;
+}
+
+/* 分区之间比普通内容间距更大一些 */
+.dialog__body > .section:not([hidden]) ~ .section:not([hidden]) {
+  margin-top: 24px;
+}
+
+.dialog__actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 4px;
+}
+
+/* 放在操作区最左侧的按钮（例如「删除」） */
+.dialog__actions-start {
+  margin-right: auto;
+}
+
+.dialog__divider {
+  flex: none;
+  height: 1px;
+  background: var(--line);
+}
+
+.confirm__message {
+  color: var(--text-muted);
+}
+
+/* ---------- 菜单（搜索引擎下拉、右键菜单） ---------- */
+
+.menu {
+  display: flex;
+  flex-direction: column;
+  min-width: 180px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-solid);
+  box-shadow: var(--shadow-md);
+  animation: rise-in var(--fast) var(--ease);
+}
+
+.menu--context {
+  position: fixed;
+  z-index: 100;
+}
+
+.menu__group {
+  display: flex;
+  flex-direction: column;
+}
+
+.menu__item {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  text-align: left;
+  white-space: nowrap;
+  transition: background-color var(--fast) var(--ease);
+}
+
+.menu__item:hover {
+  background: var(--hover);
+}
+
+.menu__item.is-selected {
+  color: var(--accent);
+}
+
+.menu__item--danger {
+  color: var(--danger);
+}
+
+.menu__item--danger:hover {
+  background: var(--danger-soft);
+}
+
+.menu__label {
+  flex: 1;
+}
+
+.menu__divider {
+  flex: none;
+  height: 1px;
+  margin: 6px 4px;
+  background: var(--line);
+}
+
+/* ---------- 浮层面板（外观面板，锚定在右上角工具栏下方） ---------- */
+
+.popover {
+  position: fixed;
+  top: 64px;
+  right: 20px;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 280px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-solid);
+  box-shadow: var(--shadow-md);
+  animation: rise-in var(--fast) var(--ease);
+}
+
+.popover__group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.popover__label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.popover__value {
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+/* ---------- 提示条（ui/toast.js） ---------- */
+
+/*
+ * 提示条是一个 popover。浏览器对「未打开的 popover」默认 display: none，
+ * 所以 display 只能写在 :popover-open 上，否则会把这条默认规则盖掉。
+ */
+.toast:popover-open {
+  display: flex;
+}
+
+.toast {
+  inset: auto auto 32px 50%;
+  gap: 4px;
+  align-items: center;
+  max-width: calc(100vw - 32px);
+  margin: 0;
+  padding: 6px 6px 6px 16px;
+  overflow: visible;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  color: var(--text);
+  background: var(--surface-solid);
+  box-shadow: var(--shadow-md);
+  translate: -50% 0;
+  animation: rise-in var(--normal) var(--ease);
+}
+
+.toast__message {
+  padding: 4px 8px 4px 0;
+}
+
+.toast__action {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.toast__action:hover {
+  background: var(--accent-soft);
+}
+
+.toast__close {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: var(--text-faint);
+}
+
+.toast__close:hover {
+  color: var(--text);
+  background: var(--hover);
+}
