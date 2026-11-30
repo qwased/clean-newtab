@@ -57,16 +57,76 @@
   padding: clamp(72px, 18vh, 200px) 24px 64px;
 }
 
+/* ---------- 按需隐藏内置模块（boot.js / LayoutService） ---------- */
+
+[data-hide-clock] #clock {
+  display: none !important;
+}
+
+[data-hide-search] #search {
+  display: none !important;
+}
+
+[data-hide-shortcuts] #shortcuts {
+  display: none !important;
+}
+
 /* ---------- 时钟（features/clock） ---------- */
 
 .hero {
+  --clock-scale: 1;
+  position: relative;
+  max-width: calc(100vw - 32px);
   text-align: center;
   user-select: none;
+  transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease),
+    box-shadow var(--fast) var(--ease);
+}
+
+.hero[data-align="center"] {
+  text-align: center;
+}
+
+.hero[data-align="left"] {
+  text-align: left;
+}
+
+.hero[data-align="right"] {
+  text-align: right;
+}
+
+.hero[data-surface="glass"],
+.hero[data-surface="solid"] {
+  padding: 16px 28px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.hero[data-surface="glass"] {
+  background: var(--surface);
+  backdrop-filter: var(--blur);
+}
+
+.hero[data-surface="solid"] {
+  background: var(--surface-solid);
+}
+
+.hero[data-radius="sm"] {
+  border-radius: var(--radius-sm);
+}
+
+.hero[data-radius="md"] {
+  border-radius: var(--radius-md);
+}
+
+.hero[data-radius="lg"] {
+  border-radius: var(--radius-lg);
 }
 
 .hero__time {
   display: block;
-  font-size: clamp(56px, 9vw, 92px);
+  font-size: min(calc(clamp(56px, 9vw, 92px) * var(--clock-scale, 1)), 16vw);
   font-weight: 300;
   font-variant-numeric: tabular-nums;
   line-height: 1;
@@ -74,16 +134,32 @@
 }
 
 .hero__date {
-  margin-top: 12px;
-  font-size: 15px;
+  margin-top: calc(12px * var(--clock-scale, 1));
+  font-size: max(10px, calc(15px * var(--clock-scale, 1)));
   color: var(--text-muted);
 }
 
-/* 壁纸上的文字：不给图片叠遮罩，靠白字 + 柔和投影保证可读 */
-[data-wallpaper] .hero,
-[data-wallpaper] .hero__date {
+/* 壁纸上的文字：无表面底板时靠白字 + 柔和投影保证可读；有底板时沿用令牌文字色 */
+[data-wallpaper] .hero:not([data-surface="glass"]):not([data-surface="solid"]),
+[data-wallpaper] .hero:not([data-surface="glass"]):not([data-surface="solid"]) .hero__date {
   color: #fff;
   text-shadow: 0 1px 2px rgb(0 0 0 / 35%), 0 4px 24px rgb(0 0 0 / 35%);
+}
+
+/* ---------- 统一自由定位（mode === "free"） ---------- */
+
+[data-layout-mode="free"],
+.search[data-layout-mode="free"] {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 4;
+  translate: calc(-50% + var(--layout-x, 0) * 1vw) calc(-50% + var(--layout-y, 0) * 1vh);
+}
+
+[data-layout-mode="free"]:is(:focus-within, :has([aria-expanded="true"]), :has(.menu:not([hidden]))),
+.search[data-layout-mode="free"]:is(:focus-within, :has([aria-expanded="true"]), :has(.menu:not([hidden]))) {
+  z-index: 8;
 }
 
 @media (width < 560px) {
@@ -93,5 +169,33 @@
 
   .stage {
     padding-inline: 16px;
+  }
+
+  [data-layout-mode="free"] {
+    position: static;
+    top: auto;
+    left: auto;
+    z-index: auto;
+    width: min(var(--free-fallback-width, 100%), 100%);
+    translate: none;
+  }
+
+  .hero[data-layout-mode="free"] {
+    position: relative;
+    width: auto;
+    max-width: 100%;
+  }
+
+  .search[data-layout-mode="free"] {
+    position: relative;
+    top: auto;
+    left: auto;
+    z-index: 5;
+    width: clamp(220px, calc(600px * var(--search-width-pct, 100) / 100), 100%);
+    translate: none;
+  }
+
+  .shortcuts[data-layout-mode="free"] {
+    position: relative;
   }
 }

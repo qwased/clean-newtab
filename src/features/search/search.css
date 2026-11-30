@@ -3,25 +3,73 @@
 /* ---------- 搜索栏（search-bar.js） ---------- */
 
 .search {
+  --search-shadow: var(--shadow-sm);
   position: relative;
   z-index: 5;
   display: flex;
   gap: 2px;
   align-items: center;
-  width: min(600px, 100%);
-  height: 52px;
+  width: clamp(220px, calc(600px * var(--search-width-pct, 100) / 100), calc(100vw - 32px));
+  height: var(--search-height, 52px);
   padding: 0 8px 0 6px;
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--surface);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--search-shadow);
   backdrop-filter: var(--blur);
-  transition: border-color var(--fast) var(--ease), box-shadow var(--fast) var(--ease);
+  transition: border-color var(--fast) var(--ease), box-shadow var(--fast) var(--ease),
+    background-color var(--fast) var(--ease);
 }
 
 .search:focus-within {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow-sm);
+  box-shadow: 0 0 0 3px var(--accent-soft), var(--search-shadow);
+}
+
+.search[data-surface="glass"] {
+  background: var(--surface);
+  backdrop-filter: var(--blur);
+}
+
+.search[data-surface="solid"] {
+  background: var(--surface-solid);
+  backdrop-filter: none;
+}
+
+.search[data-radius="sm"] {
+  border-radius: var(--radius-sm);
+}
+
+.search[data-radius="md"] {
+  border-radius: var(--radius-md);
+}
+
+.search[data-radius="lg"] {
+  border-radius: var(--radius-lg);
+}
+
+.search[data-radius="full"] {
+  border-radius: var(--radius-full);
+}
+
+.search[data-shadow="none"] {
+  --search-shadow: none;
+}
+
+.search[data-shadow="sm"] {
+  --search-shadow: var(--shadow-sm);
+}
+
+.search[data-shadow="md"] {
+  --search-shadow: var(--shadow-md);
+}
+
+.search[data-border="false"] {
+  border-color: transparent;
+}
+
+.search[data-border="false"]:focus-within {
+  border-color: var(--accent);
 }
 
 /* 引擎切换按钮，右侧用一条竖线与输入框隔开 */
@@ -45,10 +93,15 @@
   gap: 4px;
   align-items: center;
   height: 36px;
+  max-height: calc(100% - 4px);
   padding: 0 6px 0 8px;
   border-radius: var(--radius-md);
   color: var(--text-muted);
   transition: background-color var(--fast) var(--ease);
+}
+
+.search[data-radius="full"] .search__engine-btn {
+  border-radius: var(--radius-full);
 }
 
 .search__engine-btn:hover,
@@ -56,11 +109,17 @@
   background: var(--hover);
 }
 
+.search .icon-btn {
+  max-height: calc(100% - 4px);
+}
+
 .search__menu {
   position: absolute;
   top: calc(100% + 14px);
   left: -6px;
+  z-index: 20;
   min-width: 200px;
+  max-width: calc(100vw - 32px);
 }
 
 .search__input {
@@ -71,6 +130,7 @@
   border: 0;
   outline: 0;
   font-size: 16px;
+  text-overflow: ellipsis;
   background: none;
 }
 

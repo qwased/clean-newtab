@@ -32,29 +32,31 @@ const FLOATING_STYLES = ["position", "left", "top", "width", "height", "margin",
 export class DragSort {
   #container;
   #options;
+  #abort = new AbortController();
   #state = null;
   #suppressClickUntil = 0;
 
   constructor(container, { itemSelector, ignoreSelector = null, isEnabled = () => true, getId, onDrop }) {
     this.#container = container;
     this.#options = { itemSelector, ignoreSelector, isEnabled, getId, onDrop };
+    const { signal } = this.#abort;
 
-    container.addEventListener("pointerdown", (event) => this.#onPointerDown(event));
-    window.addEventListener("pointermove", (event) => this.#onPointerMove(event), { passive: false });
-    window.addEventListener("pointerup", (event) => this.#onPointerUp(event));
-    window.addEventListener("pointercancel", (event) => this.#onPointerCancel(event));
+    container.addEventListener("pointerdown", (event) => this.#onPointerDown(event), { signal });
+    window.addEventListener("pointermove", (event) => this.#onPointerMove(event), { passive: false, signal });
+    window.addEventListener("pointerup", (event) => this.#onPointerUp(event), { signal });
+    window.addEventListener("pointercancel", (event) => this.#onPointerCancel(event), { signal });
     // 窗口失焦时可能收不到 pointerup，主动取消以免元素卡在浮动状态
-    window.addEventListener("blur", () => this.cancel());
+    window.addEventListener("blur", () => this.cancel(), { signal });
     window.addEventListener("keydown", (event) => {
       if (event.key === "Escape") this.cancel();
-    });
+    }, { signal });
     // 捕获阶段拦截：拖拽松手后浏览器紧跟着派发的 click 不应到达任何子元素
     container.addEventListener("click", (event) => {
       if (Date.now() >= this.#suppressClickUntil) return;
       this.#suppressClickUntil = 0;
       event.preventDefault();
       event.stopPropagation();
-    }, true);
+    }, { capture: true, signal });
   }
 
   get isDragging() {
@@ -73,6 +75,13 @@ export class DragSort {
     this.#land(state.item, null);
     this.#restoreOrder(state.originalOrder);
     this.#suppressClickUntil = Date.now() + CLICK_SUPPRESS_MS;
+  }
+
+  /** 彻底移除所有事件监听并取消当前拖拽（模块卸载时调用） */
+  destroy() {
+    this.cancel();
+    this.#suppressClickUntil = 0;
+    this.#abort.abort();
   }
 
   // ---------- 指针事件 ----------

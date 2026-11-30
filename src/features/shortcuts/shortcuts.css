@@ -3,12 +3,57 @@
 /* ---------- 网格（shortcut-grid.js） ---------- */
 
 .shortcuts {
+  --shortcuts-col: calc(var(--shortcuts-tile-size, 60px) + 36px);
+  --shortcut-radius: var(--radius-lg);
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(auto-fill, 96px);
+  grid-template-columns: repeat(auto-fill, var(--shortcuts-col));
   gap: 12px 8px;
   justify-content: center;
-  width: min(720px, 100%);
+  width: min(var(--shortcuts-max-width, calc(720px * var(--shortcuts-width-pct, 100) / 100)), 100%);
   transition: opacity var(--slow) var(--ease);
+}
+
+.shortcuts[data-layout-mode="free"] {
+  width: min(var(--shortcuts-max-width, calc(720px * var(--shortcuts-width-pct, 100) / 100)), calc(100vw - 32px));
+}
+
+.shortcuts[data-align="center"] {
+  justify-content: center;
+}
+
+.shortcuts[data-align="start"] {
+  justify-content: start;
+}
+
+.shortcuts[data-radius="sm"] {
+  --shortcut-radius: var(--radius-sm);
+}
+
+.shortcuts[data-radius="md"] {
+  --shortcut-radius: var(--radius-md);
+}
+
+.shortcuts[data-radius="lg"] {
+  --shortcut-radius: var(--radius-lg);
+}
+
+.shortcuts[data-radius="full"] {
+  --shortcut-radius: var(--radius-full);
+}
+
+.shortcuts[data-surface="glass"] .shortcut:not(.shortcut--add) .shortcut__tile {
+  background: var(--surface);
+  backdrop-filter: var(--blur);
+}
+
+.shortcuts[data-surface="solid"] .shortcut:not(.shortcut--add) .shortcut__tile {
+  background: var(--surface-solid);
+  backdrop-filter: none;
+}
+
+.shortcuts[data-hide-names]:not([data-hide-names="false"]) .shortcut__name {
+  display: none;
 }
 
 /* 配置读入之前先不显示，读完后淡入，避免内容突然跳出来 */
@@ -18,7 +63,7 @@ html:not([data-ready]) .shortcuts {
 
 .shortcut {
   position: relative;
-  width: 96px;
+  width: var(--shortcuts-col);
 }
 
 /* 卡片主体：图标底 + 名称。「添加」按钮与普通卡片共用这套排版 */
@@ -44,17 +89,18 @@ html:not([data-ready]) .shortcuts {
 .shortcut__tile {
   display: grid;
   place-items: center;
-  width: 60px;
-  height: 60px;
+  width: var(--shortcuts-tile-size, 60px);
+  height: var(--shortcuts-tile-size, 60px);
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  font-size: 22px;
+  border-radius: var(--shortcut-radius);
+  font-size: calc(var(--shortcuts-tile-size, 60px) * 0.367);
   background: var(--surface);
   box-shadow: var(--shadow-sm);
   backdrop-filter: var(--blur);
   transition: transform var(--fast) var(--ease), box-shadow var(--fast) var(--ease),
-    border-color var(--fast) var(--ease), color var(--fast) var(--ease);
+    border-color var(--fast) var(--ease), color var(--fast) var(--ease),
+    background-color var(--fast) var(--ease);
 }
 
 .shortcut__link:hover .shortcut__tile,
@@ -82,8 +128,8 @@ html:not([data-ready]) .shortcuts {
 
 /* 站点图标（site-icons/site-icon.js） */
 .site-icon {
-  width: 32px;
-  height: 32px;
+  width: clamp(22px, calc(var(--shortcuts-tile-size, 60px) * 0.533), 46px);
+  height: clamp(22px, calc(var(--shortcuts-tile-size, 60px) * 0.533), 46px);
   border-radius: 6px;
   object-fit: contain;
 }
@@ -185,12 +231,18 @@ html:not([data-ready]) .shortcuts {
 /* 被拖走的卡片在原位置留下的占位：一个与图标底等大的虚线框 */
 .shortcuts .drag-placeholder::before {
   display: block;
-  width: 60px;
-  height: 60px;
+  width: var(--shortcuts-tile-size, 60px);
+  height: var(--shortcuts-tile-size, 60px);
   margin: 8px auto 0;
   border: 1.5px dashed var(--line-strong);
-  border-radius: var(--radius-lg);
+  border-radius: var(--shortcut-radius);
   content: "";
+}
+
+@media (width < 560px) {
+  .shortcuts[data-layout-mode="free"] {
+    width: min(var(--shortcuts-max-width, calc(720px * var(--shortcuts-width-pct, 100) / 100)), 100%);
+  }
 }
 
 /* ---------- 编辑弹窗里的图标预览（shortcut-dialog.js） ---------- */

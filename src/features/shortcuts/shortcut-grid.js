@@ -23,6 +23,9 @@ export class ShortcutGrid {
   #onEdit;
   #sorter;
   #addButton;
+  #abort = new AbortController();
+  #unsubShortcuts = null;
+  #unsubIcons = null;
   /** id -> { el, signature }，重绘时复用没变化的卡片 */
   #cards = new Map();
   #editing = false;
@@ -35,12 +38,13 @@ export class ShortcutGrid {
    *   toast: import("../../ui/toast.js").Toast,
    *   remover: import("./shortcut-remover.js").ShortcutRemover,
    *   contextMenu: import("../../ui/context-menu.js").ContextMenu,
-   *   editToggle: HTMLButtonElement,   工具栏上的「整理」按钮
+   *   editToggle?: HTMLButtonElement | null,   工具栏上的「整理」按钮（可选，统一编辑模式下传 null）
    *   onAdd: () => void,
-   *   onEdit: (id: string) => void
+   *   onEdit: (id: string) => void,
+   *   config?: object | null
    * }} deps
    */
-  constructor(root, { shortcuts, icons, toast, remover, contextMenu, editToggle, onAdd, onEdit }) {
+  constructor(root, { shortcuts, icons, toast, remover, contextMenu, editToggle = null, onAdd, onEdit, config = null }) {
     this.#root = root;
     this.#shortcuts = shortcuts;
     this.#icons = icons;
@@ -50,6 +54,9 @@ export class ShortcutGrid {
     this.#editToggle = editToggle;
     this.#onAdd = onAdd;
     this.#onEdit = onEdit;
+
+    root.hidden = false;
+    if (config) this.applyConfig(config);
 
     this.#addButton = h(
       "button",
@@ -69,16 +76,77 @@ export class ShortcutGrid {
     this.#render();
   }
 
+  /** 应用快捷方式网格的尺寸与样式配置 */
+  applyConfig(config) {
+    const widthPct = Number.isFinite(Number(config?.size?.widthPct)) ? Number(config.size.widthPct) : 100;
+    const tileSize = Number.isFinite(Number(config?.size?.tileSize)) ? Number(config.size.tileSize) : 60;
+    const style = config?.style ?? {};
+    const showNames = style.showNames !== false;
+
+    this.#root.style.setProperty("--shortcuts-width-pct", String(widthPct));
+    this.#root.style.setProperty("--shortcuts-max-width", `calc(720px * ${widthPct} / 100)`);
+    this.#root.style.setProperty("--shortcuts-tile-size", `${tileSize}px`);
+    this.#root.dataset.surface = style.surface || "glass";
+    this.#root.dataset.radius = style.radius || "lg";
+    if (showNames) delete this.#root.dataset.hideNames;
+    else this.#root.dataset.hideNames = "true";
+    this.#root.dataset.align = style.align || "center";
+  }
+
+  /** 切换整理/编辑状态（可由外部 LayoutEditor 或兼容模式下的 editToggle 驱动） */
+  setEditing(editing) {
+    const next = Boolean(editing);
+    if (next === this.#editing) return;
+    this.#editing = next;
+    this.#root.classList.toggle("is-editing", next);
+    if (this.#editToggle) this.#editToggle.setAttribute("aria-pressed", String(next));
+    this.#contextMenu.close();
+    if (next) {
+      this.#remover.beginRound();
+      if (this.#editToggle) {
+        this.#toast.show("整理模式：拖动排序 · 点击图标编辑 · 点 × 删除", { duration: 5000 });
+      }
+    } else {
+      this.#sorter.cancel();
+      this.#remover.endRound();
+    }
+  }
+
+  /** 卸载视图：退出编辑态、销毁拖拽、释放事件与订阅、清空节点并隐藏根节点 */
+  dispose() {
+    this.setEditing(false);
+    this.#sorter.destroy();
+    this.#unsubShortcuts?.();
+    this.#unsubShortcuts = null;
+    this.#unsubIcons?.();
+    this.#unsubIcons = null;
+    this.#abort.abort();
+
+    this.#cards.clear();
+    this.#root.replaceChildren();
+    this.#root.style.removeProperty("--shortcuts-width-pct");
+    this.#root.style.removeProperty("--shortcuts-max-width");
+    this.#root.style.removeProperty("--shortcuts-tile-size");
+    delete this.#root.dataset.surface;
+    delete this.#root.dataset.radius;
+    delete this.#root.dataset.hideNames;
+    delete this.#root.dataset.align;
+    this.#root.hidden = true;
+  }
+
   #bind() {
-    this.#root.addEventListener("click", (event) => this.#onClick(event));
+    const { signal } = this.#abort;
+    this.#root.addEventListener("click", (event) => this.#onClick(event), { signal });
     this.#root.addEventListener("auxclick", (event) => {
       // 整理模式下中键不应打开网页
       if (this.#editing && event.target.closest(".shortcut__link")) event.preventDefault();
-    });
-    this.#root.addEventListener("contextmenu", (event) => this.#onContextMenu(event));
-    this.#editToggle.addEventListener("click", () => this.#setEditing(!this.#editing));
+    }, { signal });
+    this.#root.addEventListener("contextmenu", (event) => this.#onContextMenu(event), { signal });
+    if (this.#editToggle) {
+      this.#editToggle.addEventListener("click", () => this.setEditing(!this.#editing), { signal });
+    }
 
-    this.#shortcuts.on("change", ({ external }) => {
+    this.#unsubShortcuts = this.#shortcuts.on("change", ({ external }) => {
       if (external) {
         // 列表被其它标签页或导入整体替换：进行中的拖拽与待撤销的删除都已失去意义
         this.#sorter.cancel();
@@ -86,7 +154,7 @@ export class ShortcutGrid {
       }
       this.#render();
     });
-    this.#icons.on("change", (origin) => this.#refreshIcons(origin));
+    this.#unsubIcons = this.#icons.on("change", (origin) => this.#refreshIcons(origin));
   }
 
   // ---------- 交互 ----------
@@ -136,20 +204,6 @@ export class ShortcutGrid {
       "divider",
       { label: "删除", icon: "trash", danger: true, onSelect: () => this.#remover.remove(item.id) }
     ].filter(Boolean));
-  }
-
-  #setEditing(editing) {
-    this.#editing = editing;
-    this.#root.classList.toggle("is-editing", editing);
-    this.#editToggle.setAttribute("aria-pressed", String(editing));
-    this.#contextMenu.close();
-    if (editing) {
-      this.#remover.beginRound();
-      this.#toast.show("整理模式：拖动排序 · 点击图标编辑 · 点 × 删除", { duration: 5000 });
-    } else {
-      this.#sorter.cancel();
-      this.#remover.endRound();
-    }
   }
 
   #reorder(ids) {
