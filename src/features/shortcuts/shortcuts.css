@@ -5,13 +5,16 @@
 .shortcuts {
   --shortcuts-col: calc(var(--shortcuts-tile-size, 60px) + 36px);
   --shortcut-radius: var(--radius-lg);
-  position: relative;
   display: grid;
   grid-template-columns: repeat(auto-fill, var(--shortcuts-col));
   gap: 12px 8px;
   justify-content: center;
   width: min(var(--shortcuts-max-width, calc(720px * var(--shortcuts-width-pct, 100) / 100)), 100%);
   transition: opacity var(--slow) var(--ease);
+}
+
+.shortcuts:not([data-layout-mode="free"]) {
+  position: relative;
 }
 
 .shortcuts[data-layout-mode="free"] {
