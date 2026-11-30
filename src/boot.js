@@ -10,13 +10,26 @@
 (function applyAppearanceHint() {
   try {
     var hint = JSON.parse(localStorage.getItem("newtab:appearance") || "null");
-    if (!hint) return;
+    if (!hint || typeof hint !== "object") return;
     var root = document.documentElement;
     if (hint.theme === "auto" || hint.theme === "light" || hint.theme === "dark") {
       root.dataset.theme = hint.theme;
     }
     if (typeof hint.glass === "number" && hint.glass > 0 && hint.glass <= 1) {
       root.style.setProperty("--glass", String(hint.glass));
+    }
+    if (Array.isArray(hint.hiddenModules)) {
+      var hideKeys = {
+        clock: "hideClock",
+        search: "hideSearch",
+        shortcuts: "hideShortcuts"
+      };
+      for (var i = 0; i < hint.hiddenModules.length; i++) {
+        var id = hint.hiddenModules[i];
+        if (Object.prototype.hasOwnProperty.call(hideKeys, id)) {
+          root.dataset[hideKeys[id]] = "1";
+        }
+      }
     }
   } catch (err) {
     // 读不到就用默认外观，等主程序加载后再纠正

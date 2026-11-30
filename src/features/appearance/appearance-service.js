@@ -101,7 +101,14 @@ export class AppearanceService extends Emitter {
     root.dataset.theme = theme;
     root.style.setProperty("--glass", String(glass));
     try {
-      localStorage.setItem(BOOT_HINT_KEY, JSON.stringify({ theme, glass }));
+      let existing = {};
+      try {
+        const parsed = JSON.parse(localStorage.getItem(BOOT_HINT_KEY) || "null");
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) existing = parsed;
+      } catch {
+        // 已有提示损坏时按空对象重建，避免阻塞外观提示写回
+      }
+      localStorage.setItem(BOOT_HINT_KEY, JSON.stringify({ ...existing, theme, glass }));
     } catch {
       // 写不进去只是下次首帧可能闪一下默认主题
     }
