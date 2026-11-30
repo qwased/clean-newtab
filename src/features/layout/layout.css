@@ -136,7 +136,69 @@ html.is-editing [data-layout-id]:not([data-layout-mode="free"]) {
       height: 26px;
     }
   }
-  /* ---------- 模块与布局设置弹窗（layout-dialog.js） ---------- */
+  /* ---------- 模块与布局设置页面与弹窗（layout-settings.html / layout-dialog.js） ---------- */
+
+  .layout-page {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    margin: 0;
+    overflow: hidden;
+    background: var(--surface-solid);
+  }
+
+  .layout-page__header {
+    display: flex;
+    flex: none;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px 12px;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface-solid);
+  }
+
+  .layout-page__heading {
+    min-width: 0;
+  }
+
+  .layout-page__title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+
+  .layout-page__subtitle {
+    margin: 2px 0 0;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .layout-page__body {
+    flex: 1;
+    min-height: 0;
+    padding: 16px 20px;
+    overflow-y: auto;
+  }
+
+  .layout-page__header > .layout-page__heading,
+  .layout-page__body > .layout-sections,
+  .layout-page__footer > .dialog__actions {
+    width: min(640px, 100%);
+    margin-inline: auto;
+  }
+
+  .layout-page__footer {
+    flex: none;
+    padding: 12px 20px 16px;
+    border-top: 1px solid var(--line);
+    background: var(--surface-solid);
+  }
+
+  .layout-page__footer .dialog__actions {
+    margin-top: 0;
+  }
 
   .dialog--layout {
     width: min(640px, calc(100vw - 32px));

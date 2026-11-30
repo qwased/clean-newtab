@@ -16,6 +16,7 @@ import { BackupDialog } from "./features/backup/backup-dialog.js";
 import { BackupService } from "./features/backup/backup-service.js";
 import { LayoutEditor } from "./features/layout/layout-editor.js";
 import { LayoutService } from "./features/layout/layout-service.js";
+import { LayoutWindowController } from "./features/layout/layout-window.js";
 import { PluginFiles } from "./features/plugin-manager/plugin-files.js";
 import { PluginManagerDialog } from "./features/plugin-manager/plugin-manager-dialog.js";
 import { PluginService } from "./features/plugin-manager/plugin-service.js";
@@ -59,6 +60,11 @@ const searchEl = $("#search");
 const shortcutsEl = $("#shortcuts");
 const pluginWidgetsEl = $("#plugin-widgets");
 
+const layoutWindow = new LayoutWindowController({
+  onPreviewSize: (moduleId, patch) => layout.previewModuleSize(moduleId, patch),
+  onClearPreview: (moduleId = null) => layout.clearPreview(moduleId)
+});
+
 let layoutDialogPromise = null;
 const openLayoutDialog = async (focusModuleId = null) => {
   if (!layoutDialogPromise) {
@@ -69,13 +75,20 @@ const openLayoutDialog = async (focusModuleId = null) => {
   dialog.open(focusModuleId);
 };
 
+const openLayoutSettings = async (focusModuleId = null) => {
+  const result = await layoutWindow.open(focusModuleId);
+  if (!result.ok) {
+    await openLayoutDialog(focusModuleId);
+  }
+};
+
 new WallpaperLayer($("#wallpaper"), { wallpaper });
 const wallpaperDialog = new WallpaperDialog({ wallpaper, toast });
 const backupDialog = new BackupDialog({ backup, toast });
 const appearancePopover = new AppearancePopover({
   appearance,
   anchor: toolbar.appearanceBtn,
-  onOpenLayout: () => { void openLayoutDialog(); }
+  onOpenLayout: () => { void openLayoutSettings(); }
 });
 
 const pluginEnvironment = () => ({
@@ -117,7 +130,7 @@ const layoutEditor = new LayoutEditor({
   pluginWidgetsRoot: pluginWidgetsEl,
   toast,
   onToggleShortcutsEditing: (editing) => shortcutsView?.setEditing(editing),
-  onOpenModuleSettings: (moduleId) => { void openLayoutDialog(moduleId); },
+  onOpenModuleSettings: (moduleId) => { void openLayoutSettings(moduleId); },
   pluginHost
 });
 
@@ -271,6 +284,7 @@ document.documentElement.dataset.ready = "";
 wallpaper.init();
 pluginHost.init();
 window.addEventListener("pagehide", () => {
+  layoutWindow.dispose();
   layoutEditor.dispose();
   void pluginHost.dispose();
 }, { once: true });

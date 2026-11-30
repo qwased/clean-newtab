@@ -486,6 +486,53 @@ await step("外观：切回浅色与默认不透明度", async () => {
   await until(async () => popover.isHidden(), "Esc 关闭外观面板");
 });
 
+await step("模块与布局设置：独立弹出窗口不遮挡主页面并实时同步", async () => {
+  await toolbar("appearanceBtn").click();
+  const [popup] = await Promise.all([
+    context.waitForEvent("page"),
+    page.locator('.appearance [data-ref="layoutBtn"]').click()
+  ]);
+  watchForProblems(popup, "布局设置窗");
+  await popup.waitForSelector("html[data-ready]");
+  assert.match(popup.url(), /src\/features\/layout\/layout-settings\.html/);
+  assert.equal(await dialogCount(), 0, "主页面不应被模态弹窗遮挡");
+  assert.equal(await rootAttr("data-theme", popup), "light", "设置窗口应同步主页面主题");
+
+  // 拖动滑杆仅触发 input 预览时主页面也应实时响应
+  await popup.locator("#layout-clock-scale").evaluate((el) => {
+    el.value = "125";
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await until(async () => (await page.evaluate(() => document.getElementById("clock").style.getPropertyValue("--clock-scale"))) === "1.25", "滑杆拖动实时预览时钟缩放");
+  await popup.locator("#layout-clock-scale").evaluate((el) => {
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+
+  // 切换开关与样式实时同步回主页面
+  await popup.locator('label.switch:has([data-toggle-enabled="clock"])').click();
+  await until(async () => await page.locator("#clock").isHidden(), "关闭时钟后主页面实时隐藏");
+  await popup.locator('label.switch:has([data-toggle-enabled="clock"])').click();
+  await until(async () => !(await page.locator("#clock").isHidden()), "重新开启时钟后主页面恢复显示");
+
+  // 从主页面整理模式把手点击设置时，应复用已有设置窗口并高亮对应分区
+  await toolbar("editBtn").click();
+  const pageCountBefore = context.pages().length;
+  await page.locator('#shortcuts .layout-handle [data-handle-action="settings"]').click();
+  await until(async () => await popup.locator('[data-layout-section="shortcuts"].is-focused').count() === 1, "复用已有设置窗口并高亮快捷方式分区");
+  assert.equal(context.pages().length, pageCountBefore, "不应重复打开第二个设置窗口");
+  await toolbar("editBtn").click();
+
+  // 全部恢复默认后点击「完成」关闭独立设置窗口
+  await popup.locator('[data-ref="resetAllBtn"]').click();
+  await popup.locator('dialog.dialog--confirm[open] [data-ref="confirm"]').click();
+  await until(async () => (await page.evaluate(() => document.getElementById("clock").style.getPropertyValue("--clock-scale"))) === "1", "恢复默认后主页面时钟缩放还原");
+
+  await Promise.all([
+    popup.waitForEvent("close"),
+    popup.locator('[data-ref="doneBtn"]').click()
+  ]);
+});
+
 await step("壁纸：浏览列表，点击缩略图设为壁纸", async () => {
   await toolbar("wallpaperBtn").click();
   const dialog = openDialog();

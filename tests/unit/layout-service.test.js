@@ -250,3 +250,32 @@ test("首屏防闪现提示：LayoutService、AppearanceService 与 boot.js 互�
   assert.equal(Object.hasOwn(coldEnv.dataset, "toString"), false);
   assert.equal(Object.hasOwn(coldEnv.dataset, "__proto__"), false);
 });
+
+test("LayoutService：尺寸实时预览不落盘、导出不受影响且提交或外部变更后自动清理", async () => {
+  const { area, service } = await createLayoutService();
+  const events = [];
+  service.on("change", (payload) => events.push(payload));
+
+  service.previewModuleSize("clock", { scale: 135 });
+  assert.equal(service.getModule("clock").size.scale, 135);
+  assert.equal(area.data.layout, undefined, "预览期间不应写入存储");
+  assert.equal(service.exportData().layout.modules.clock.size.scale, 100, "导出必须使用已持久化配置");
+  assert.equal(events.at(-1).state.modules.clock.size.scale, 135);
+
+  // 预览回到原值并提交时，应清除预览并发出 change
+  await service.updateModuleSize("clock", { scale: 100 });
+  assert.equal(service.getModule("clock").size.scale, 100);
+  assert.equal(events.at(-1).state.modules.clock.size.scale, 100);
+
+  // 另一侧预览后收到外部写入，预览应被外部状态取代
+  service.previewModuleSize("search", { widthPct: 60 });
+  assert.equal(service.getModule("search").size.widthPct, 60);
+  area.emitExternal({ layout: { modules: { search: { size: { widthPct: 80 } } } } });
+  assert.equal(service.getModule("search").size.widthPct, 80);
+
+  // clearPreview 可主动撤销预览
+  service.previewModuleSize("shortcuts", { tileSize: 72 });
+  assert.equal(service.getModule("shortcuts").size.tileSize, 72);
+  service.clearPreview("shortcuts");
+  assert.equal(service.getModule("shortcuts").size.tileSize, 60);
+});

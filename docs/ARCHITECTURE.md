@@ -119,10 +119,13 @@
 | `appearance/` | `appearance-service.js` | 主题、界面不透明度；把结果写到 `<html data-theme>` 与 `--glass` |
 | | `appearance-popover.js` | 外观面板（主题三选一、不透明度滑杆、打开模块与布局设置入口） |
 | `layout/` | `layout-model.js` | 布局状态规则：内置模块开关/尺寸/样式/位置与插件定位的默认值与清洗 |
-| | `layout-service.js` | 布局服务：持久化 `layout` 键、同步首帧隐藏提示 `hiddenModules`、参与备份 |
+| | `layout-service.js` | 布局服务：持久化 `layout` 键、内存尺寸预览、同步首帧隐藏提示 `hiddenModules`、参与备份 |
 | | `layout-editor.js` | 统一编辑模式：接管 `editBtn`、内置模块与插件自由拖拽、磁吸与 `ShortcutGrid` 编辑态 |
-| | `layout-dialog.js` | 「模块与布局设置」弹窗（按需动态加载）：模块开关、尺寸/样式配置与位置归位 |
-| | `layout.css` | 编辑模式外壳、抓手条 `.layout-handle`、磁吸参考线与布局弹窗样式 |
+| | `layout-window.js` | 独立设置窗口调度器：优先通过 `chrome.windows.create` 打开/复用独立 `popup` 窗口，含跨窗口实时预览通信 |
+| | `layout-settings-panel.js` | 模块与布局设置表单面板：模块开关、尺寸/样式配置、插件归位与重置确认 |
+| | `layout-settings.html` / `.js` | 独立「模块与布局设置」弹出窗口页面：不遮挡新标签页主画布，支持主题同步与实时生效 |
+| | `layout-dialog.js` | 「模块与布局设置」弹窗回退兼容层（非扩展环境弹窗被拦截时降级使用） |
+| | `layout.css` | 编辑模式外壳、抓手条 `.layout-handle`、磁吸参考线与布局设置页面/弹窗样式 |
 | `search/` | `builtin-engines.js` | 内置搜索引擎定义 |
 | | `engine-model.js` | 引擎数据规则：清洗、排序、校验、拼搜索地址、挑选启动引擎 |
 | | `engine-service.js` | 引擎列表 / 当前引擎 / 默认引擎 |
