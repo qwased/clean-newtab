@@ -117,7 +117,7 @@ V1 只开放 `main.afterShortcuts` 一个内容槽位，顺序固定为：
 
 ### 4.2 管理器列表
 
-复用搜索引擎管理行的视觉结构：[现有实现](../../src/features/search/search.css#L96-L151)。
+复用搜索引擎管理行的视觉结构：[现有实现](../../src/features/search/search.css#L162-L211)。
 
 - 行间距 4px，行内内容间距 12px，背景 `--surface-sunken`，圆角 `--radius-md`。
 - 左侧为 32px 首字徽章或宿主白名单图标；中间为名称、版本、作者和说明；右侧为状态、启用开关及更多菜单。
@@ -168,7 +168,7 @@ V1 只开放 `main.afterShortcuts` 一个内容槽位，顺序固定为：
 - 所有操作键盘可达；Tab 顺序与视觉顺序一致，不形成键盘陷阱。
 - 图标按钮必须有 `aria-label` 与 `title`；状态提示用 `role="status"`，错误用 `role="alert"`。
 - 焦点环保持 2px `--accent`、2px 偏移；不能用 `outline: none` 后不提供替代。
-- 悬停才出现的操作必须在 `:focus-within` 时同样出现。[现有示例](../../src/features/shortcuts/shortcuts.css#L122-L148)
+- 悬停才出现的操作必须在 `:focus-within` 时同样出现。[现有示例](../../src/features/shortcuts/shortcuts.css#L173-L197)
 - 触屏目标至少 44×44 CSS px；桌面紧凑视觉尺寸可以较小，但要扩大实际点击区。
 - 动态文本优先 `textContent`；不得把用户输入、网络响应或插件元数据拼进宿主 `innerHTML`。
 - V1 第三方弹层只能位于自己的 iframe 内；全局提示由宿主 RPC 创建。需要复杂设置时，使用清单声明的设置字段，由管理器生成第一方表单。
@@ -179,7 +179,7 @@ V1 只开放 `main.afterShortcuts` 一个内容槽位，顺序固定为：
 
 | 代码 | 样式方式 | 边界性质 |
 |---|---|---|
-| 第一方插件管理器 | 功能目录 CSS，加入现有 `features` 层 | 遵循 [`tokens → base → components → features`](../../src/styles/index.css#L13-L22) |
+| 第一方插件管理器 | 功能目录 CSS，加入现有 `features` 层 | 遵循 [`tokens → base → components → features`](../../src/styles/index.css#L13-L24) |
 | 第三方插件 | 每个插件一个沙箱 iframe，运行时注入共享基础样式 | DOM、脚本和样式的安全/清理边界 |
 | Shadow DOM（可选） | 可在 iframe 内进一步封装组件 | 只是封装方式，**不是安全边界** |
 

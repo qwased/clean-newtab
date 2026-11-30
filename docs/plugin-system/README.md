@@ -25,17 +25,17 @@
 
 | 现有基础 | 源码依据 | 对插件系统的意义 |
 |---|---|---|
-| `main.js` 是唯一组合根 | [`src/main.js`](../../src/main.js#L1-L28) | 只在这里装配管理器、宿主和少量回调，不让功能互相引用 |
-| 服务先于 `store.load()` 创建 | [`src/main.js`](../../src/main.js#L36-L47)、[`ARCHITECTURE.md`](../../docs/ARCHITECTURE.md#L174-L189) | `PluginService` 必须在加载前声明注册表、设置和数据键 |
-| 功能模块按 model / service / view / CSS 自治 | [`ARCHITECTURE.md`](../../docs/ARCHITECTURE.md#L55-L80) | 新增 `features/plugin-manager/`，不改搜索、快捷方式等内部实现 |
+| `main.js` 是唯一组合根 | [`src/main.js`](../../src/main.js#L1-L25) | 只在这里装配管理器、宿主和少量回调，不让功能互相引用 |
+| 服务先于 `store.load()` 创建 | [`src/main.js`](../../src/main.js#L32-L47)、[`ARCHITECTURE.md`](../../docs/ARCHITECTURE.md#L191-L213) | `PluginService` 必须在加载前声明注册表、设置和数据键 |
+| 功能模块按 model / service / view / CSS 自治 | [`ARCHITECTURE.md`](../../docs/ARCHITECTURE.md#L56-L81) | 新增 `features/plugin-manager/`，不改搜索、快捷方式等内部实现 |
 | `Emitter.on()` 返回取消函数 | [`src/core/emitter.js`](../../src/core/emitter.js#L5-L29) | 宿主可集中登记并解除环境、注册表和存储订阅 |
 | `Store` 提供清洗、同步内存和跨标签页事件 | [`src/core/store.js`](../../src/core/store.js#L30-L45)、[`src/core/store.js`](../../src/core/store.js#L80-L116) | 注册表与设置沿用现有机制，运行时状态则只保存在当前页面 |
-| 存储键只有一个所有者，动态值需先清洗 | [`src/core/store.js`](../../src/core/store.js#L24-L33)、[`DATA.md`](../../docs/DATA.md#L5-L21) | 不让插件自行 `define`；用一个受限 map 按插件 ID 隔离数据 |
+| 存储键只有一个所有者，动态值需先清洗 | [`src/core/store.js`](../../src/core/store.js#L24-L33)、[`DATA.md`](../../docs/DATA.md#L5-L27) | 不让插件自行 `define`；用一个受限 map 按插件 ID 隔离数据 |
 | `Dialog` / `Toast` 已处理弹窗栈和顶层挂载 | [`src/ui/dialog.js`](../../src/ui/dialog.js#L31-L40)、[`src/ui/toast.js`](../../src/ui/toast.js#L13-L16) | 管理器和提示直接复用，不另写浮层体系 |
-| 设计令牌和层叠层已经统一 | [`src/styles/tokens.css`](../../src/styles/tokens.css#L8-L69)、[`src/styles/index.css`](../../src/styles/index.css#L13-L22) | 沙箱运行时复用同一令牌源，第一方管理器进入 `features` 层 |
+| 设计令牌和层叠层已经统一 | [`src/styles/tokens.css`](../../src/styles/tokens.css#L8-L69)、[`src/styles/index.css`](../../src/styles/index.css#L13-L24) | 沙箱运行时复用同一令牌源，第一方管理器进入 `features` 层 |
 | OPFS 已用于本地大文件 | [`src/features/wallpaper/wallpaper-files.js`](../../src/features/wallpaper/wallpaper-files.js#L5-L27) | 插件源码同样放 OPFS；但不跨功能导入壁纸专用模块 |
 | 发布包自动包含整个 `src/` | [`scripts/package.mjs`](../../scripts/package.mjs#L15-L18) | 沙箱 HTML/JS/CSS 放在 `src/` 内即可，无需改打包包含列表 |
-| 当前功能没有统一销毁协议 | 例如 [`Clock.start()`](../../src/features/clock/clock.js#L24-L40) | 不把现有功能强行改造成插件；第三方清理由独立运行时边界负责 |
+| 第三方插件仍需独立销毁与熔断边界 | [`Clock.dispose()`](../../src/features/clock/clock.js#L64-L87) | 内置模块现已支持按需 `dispose()` 卸载；第三方代码清理由沙箱与宿主熔断负责，不与内置模块混用 |
 
 ### 2.1 一个必须补强的存储细节
 
@@ -193,7 +193,7 @@ wallpaper.init();
 pluginHost.init();
 ```
 
-`PluginService` 创建时机遵循 [`main.js` 当前顺序](../../src/main.js#L36-L47)。`pluginHost.init()` 必须在 `data-ready` 之后执行，插件网络、OPFS 和编译均不得阻塞时间、搜索与快捷方式首屏。
+`PluginService` 创建时机遵循 [`main.js` 当前顺序](../../src/main.js#L32-L47)。`pluginHost.init()` 必须在 `data-ready` 之后执行，插件网络、OPFS 和编译均不得阻塞时间、搜索与快捷方式首屏。
 
 ### 7.3 其它接线
 
@@ -386,7 +386,7 @@ running ──新 contentHash──▶ stopping ──▶ starting（新实例�
 - 「作者」只是包内声明；哈希只是完整性信息，不显示为「官方」「安全」或「已审核」。
 - 安装后默认停用；启用是独立用户动作。
 - 同 ID 导入必须显式确认更新；新增权限必须重新授权。
-- 插件元数据、源码、网络结果和错误进入宿主视图时，一律用 `textContent`、`.value` 或 `h(..., { text })`，延续[现有安全约定](../../docs/ARCHITECTURE.md#L231-L240)。
+- 插件元数据、源码、网络结果和错误进入宿主视图时，一律用 `textContent`、`.value` 或 `h(..., { text })`，延续[现有安全约定](../../docs/ARCHITECTURE.md#L262-L275)。
 
 ### 12.3 沙箱不是资源配额系统
 

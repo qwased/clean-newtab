@@ -9,29 +9,28 @@ v1 的源码不在本仓库中，重构时只作为只读参考，未对它做�
 
 | 项目 | 状态 |
 |---|---|
-| 源码（`src/`、`newtab.html`、`manifest.json`） | ✅ 已完成并通过验证；验证期间修复了 4 处 CSS 布局/无障碍问题及 `package.json` 测试命令 |
-| 文档（`README.md`、`docs/`） | ✅ 已与最终代码同步 |
-| 单元测试（`tests/unit/`，8 个文件 97 项） | ✅ **已运行，97 / 97 全部通过**（`npm test`） |
-| 端到端冒烟测试（`tests/e2e/smoke.mjs`，26 步） | ✅ **已运行，26 / 26 全部通过**（无未捕获异常与 `console.error`） |
-| 在真实浏览器里加载扩展 | ✅ **已在 Chromium（`chromium-1243`）以扩展方式加载运行**，完成 e2e、2.4 清单及真网图标截图（`preview.mjs --shots`） |
-| 视觉效果 | ✅ **已逐张检查 9 张端到端截图、2 张真网预览截图及 480px 窄屏截图**，弹窗裁剪与溢出问题已修复并复测 |
+| 源码（`src/`、`newtab.html`、`manifest.json`） | ✅ v2 基础重构、自定义插件系统（V1）、模块化按需加载 / 自由拖拽 / 独立设置窗口及首屏/弹窗懒加载与生命周期清理优化均已落地 |
+| 文档（`README.md`、`docs/`） | ✅ 已与最终代码及实测结果同步 |
+| 单元测试（`tests/unit/`，14 个测试文件 168 项） | ✅ **已运行，168 / 168 全部通过**（`npm test`） |
+| 端到端冒烟测试（`tests/e2e/smoke.mjs` 27 步 / `plugin-smoke.mjs` 14 步） | ⚠️ 当前 WSL2 环境缺少 Linux Chromium 二进制文件，`npm run test:e2e` / `test:e2e:plugins` 无法在 WSL 内直接启动 Linux Chromium；已通过 Windows Edge CDP 完成功能、独立布局窗口、插件沙箱与性能/内存验证 |
+| 在真实浏览器里加载扩展 | ✅ **已在 Windows Edge（CDP）加载运行**，实测冷启动指标（`domNodes: 184`、`dialogsInDom: 0`、`jsEventListeners: 71`、`jsHeapUsedKB: 2570`、`FCP: 312ms`、`LCP: 404ms`）、10 次编辑模式切换零泄漏及运行期插件错误清理（`iframes: 1→0`），全程 0 `pageerror` 与 `console.error` |
+| 视觉效果 | ✅ **已检查原有 9 张端到端截图、2 张真网预览截图、插件截图及 480px 窄屏截图** |
 
-依赖方向已核对：`lib/` 不依赖其它层，`core/` 只依赖自身，`ui/` 只依赖 `lib/` 与 `ui/`，
-功能之间唯一的互相引用是 `shortcuts → site-icons/site-icon.js`（[ARCHITECTURE.md](ARCHITECTURE.md) 里说明的例外）。
+依赖方向已核对：`lib/` 不依赖其它层，`core/` 只依赖自身，`ui/` 只依赖 `lib/` 与 `ui/`；功能之间跨目录直接引用的例外为 `shortcuts → site-icons/site-icon.js`，以及独立设置页入口 `layout/layout-settings.js` 对 `AppearanceService` / `PluginService` 的组合装配（[ARCHITECTURE.md](ARCHITECTURE.md)）。
 
 ## 2. 验证步骤
 
 ### 2.1 单元测试（确认基线）
 
 ```bash
-cd clean-newtab
-npm test                      # 预期：97 项全部通过
+npm test                      # 预期：14 个测试文件、168 项全部通过
 ```
 
 ### 2.2 端到端冒烟测试
 
 ```bash
-npm run test:e2e              # 无头运行
+npm run test:e2e              # 无头运行（27 步，含独立布局设置窗口）
+npm run test:e2e:plugins      # 无头运行自定义插件完整流程（14 步）
 E2E_HEADED=1 npm run test:e2e # 有界面运行，方便观察
 ```
 
@@ -51,7 +50,7 @@ e2e 通过后 `tests/e2e/screenshots/` 里有 9 张截图：
 
 | 截图 | 检查什么 |
 |---|---|
-| `01-home-light.png` | 首页浅色：时间居中且是视觉中心、搜索栏、一行快捷方式、右上角四个图标按钮 |
+| `01-home-light.png` | 首页浅色：时间居中且是视觉中心、搜索栏、一行快捷方式、右上角五个图标按钮（壁纸、整理、备份、插件、外观） |
 | `02-dialog-add-shortcut.png` | 弹窗：圆角、间距、字段排版、图标预览、按钮层级（只有一个主按钮） |
 | `03-edit-mode.png` | 整理模式：每张卡片右上角的删除徽标、「完成」胶囊按钮、底部提示条 |
 | `04-dialog-engines.png` | 引擎管理：列表行、内置标签、行内操作按钮、弹窗内的提示条 |
@@ -88,10 +87,11 @@ e2e 没有覆盖、需要另外验证的：
 
 ### 2.5 收尾
 
-- [x] `npm test` 与 `npm run test:e2e` 都通过（97/97 单元测试、26/26 端到端冒烟测试）
+- [x] `npm test` 全部通过（14 个测试文件 168/168 项）
+- [x] 通过 Windows Edge CDP 完成实机验证：冷启动（`domNodes: 184`、`dialogsInDom: 0`、`jsEventListeners: 71`、`jsHeapUsedKB: 2570`、`FCP: 312ms`、`LCP: 404ms`）、独立布局设置窗口、插件沙箱与错误清理（`iframes: 1→0`）、10 次编辑切换零泄漏及 0 `pageerror` / `console.error`（注：WSL2 内缺 Linux Chromium 二进制文件，Playwright 无头 E2E 脚本未在本地重跑）
 - [x] 截图逐张检查过，视觉问题已修（`04-dialog-engines.png` 与 `07-dialog-wallpaper.png` 弹窗内容裁剪已修复并复验）
 - [x] 2.4 节额外功能清单已通过浏览器自动化脚本逐项验证（8/8 通过）
-- [x] 文档与最终代码一致
+- [x] 文档与最终代码及实测结果一致
 - [x] 本文状态已更新为实际验证结果，已排除的风险已归档
 - [x] 没有遗留临时文件（`tests/e2e/screenshots/` 已在 `.gitignore` 里）
 

@@ -52,6 +52,8 @@ npm test
 | `tests/unit/shortcut-model.test.js` | 快捷方式清洗、表单校验、撤销回插、重排 |
 | `tests/unit/icon-model.test.js` | 图标缓存清洗、合并、淘汰、MIME 嗅探 |
 | `tests/unit/wallpaper-model.test.js` | 索引解析、年份筛选、随机挑选、设置清洗 |
+| `tests/unit/layout-model.test.js` | 布局模块列表、插件 ID、位置夹取、尺寸边界、隐藏模块提取 |
+| `tests/unit/layout-service.test.js` | 布局持久化、尺寸预览与清理、插件定位、首帧提示、备份兼容 |
 | `tests/unit/backup-service.test.js` | 导出汇总、导入校验、参与者调度 |
 | `tests/unit/plugin-model.test.js` / `plugin-protocol.test.js` | 插件包、权限、设置、配额、JSON 安全与消息边界 |
 | `tests/unit/plugin-service.test.js` / `plugin-broker.test.js` | 安装更新卸载、数据同步、能力授权、网络与限频 |
@@ -79,13 +81,13 @@ E2E_HEADED=1 npm run test:e2e    # 有界面运行原有功能，方便观察
 |---|---|
 | `tests/e2e/launch.mjs` | 找到 Playwright、用临时配置启动 Chromium 并加载本扩展、查出扩展 ID |
 | `tests/e2e/network-stub.mjs` | 假网络：壁纸索引、壁纸图片、站点图标、网页标题都在本地应答，测试不依赖外网 |
-| `tests/e2e/smoke.mjs` | 冒烟测试（26 步，共用一个页面按顺序执行） |
-| `tests/e2e/plugin-smoke.mjs` | 自定义插件：预览、安装、沙箱隔离、存储、设置、热更新、导出、跨页同步、错误与卸载 |
+| `tests/e2e/smoke.mjs` | 冒烟测试（27 步，共用一个页面按顺序执行） |
+| `tests/e2e/plugin-smoke.mjs` | 自定义插件：预览、安装、沙箱隔离、存储、设置、热更新、导出、跨页同步、错误与卸载（14 步） |
 | `tests/e2e/preview.mjs` | 用真实网络打开扩展供人工检查：`npm run preview`；加 `-- --shots` 只截图、`-- --dark` 深色 |
 
 冒烟测试覆盖：首屏、图标缓存、引擎切换与管理、搜索与网址直达、快捷方式的添加 / 编辑 / 删除 / 撤销 / 拖拽排序、
-右键菜单、外观、备份导出 / 导入 / 恢复默认、壁纸浏览 / 随机 / 自动更换 / 清理、多标签页同步，
-并断言全程没有未捕获异常。过程中的截图（浅色、深色、各弹窗、壁纸模式）保存在 `tests/e2e/screenshots/`。
+右键菜单、外观、备份导出 / 导入 / 恢复默认、模块与布局设置（独立弹出窗口与跨窗口实时同步）、壁纸浏览 / 随机 / 自动更换 / 清理、多标签页同步，
+并断言全程没有未捕获异常。过程中的截图（浅色、深色、各弹窗、壁纸模式及插件截图）保存在 `tests/e2e/screenshots/`。
 
 写新测试的原则：**规则放进 model 用单元测试覆盖；e2e 只验证「线接对了」**。
 

@@ -51,6 +51,7 @@
 
 唯一的例外是 `site-icons`：它是给快捷方式提供图标的**支撑模块**，
 `shortcuts` 允许直接 import 它的无状态渲染函数 `createSiteIcon`。
+此外，`features/layout/layout-settings.js` 是独立设置页 `layout-settings.html` 的入口组合根（与 `main.js` 类似），会按需装配 `AppearanceService`、`LayoutService` 与 `PluginService`。
 
 ## 3. 功能模块的内部结构
 
@@ -198,13 +199,15 @@ newtab.html
       2. 创建 Store 与全部服务         各服务在构造函数里 define 存储键（含 LayoutService、BackupService）
       3. await store.load()              一次读入全部配置
       4. appearance.init()、layout.init()、plugins.init()、engines.init()
-                                         外观生效；同步 hiddenModules 首帧提示；初始化插件镜像；解析启动引擎
-      5. 创建 Toast、右键菜单、固定弹窗、PluginHost 与 LayoutEditor
-      6. 按 layout.isModuleEnabled(...) 动态 import() 并挂载已启用的内置模块视图（未启用则保持隐藏、不加载 JS 也不请求图标）
-         同时订阅 layout.on("change")，支持运行时动态挂载、applyConfig 与 dispose() 卸载
-      7. 给 <html> 加 data-ready（已启用首屏视图就绪即淡入，不被未启用模块阻塞）
-      8. wallpaper.init()                异步恢复壁纸、启动轮换检查（不阻塞首屏）
-      9. pluginHost.init()               空闲时恢复已启用插件，并通知 LayoutEditor 同步位置与把手（不阻塞首屏）
+                                         外观生效；同步 hiddenModules 首帧提示；初始化插件镜像并把 OPFS 孤儿清理延后到空闲时执行；解析启动引擎
+      5. 创建 Toast、ContextMenu、WallpaperLayer、`LayoutWindowController`、`PluginHost` 与 `LayoutEditor`
+                                         弹窗与浮层（`WallpaperDialog`、`BackupDialog`、`AppearancePopover`、`PluginManagerDialog`、`EngineManagerDialog`、`ShortcutDialog` 及 `LayoutDialog` 回退）全部按需动态 `import()` 并延迟实例化；管理器内部的编辑器、设置与卸载弹窗同样按需创建
+      6. 按 `layout.isModuleEnabled(...)` 经 `Promise.all` 并行动态 `import()` 并挂载已启用的内置模块视图（未启用则保持隐藏、不加载 JS 也不请求图标）
+         同时订阅 `layout.on("change")`，支持运行时动态挂载、`applyConfig` 与 `dispose()` 卸载
+      7. 给 `<html>` 加 `data-ready`（已启用首屏视图就绪即淡入，不被未启用模块阻塞）
+      8. `wallpaper.init()`                异步恢复壁纸、启动轮换检查（不阻塞首屏）
+      9. `pluginHost.init()`               空闲时恢复已启用插件，并通知 `LayoutEditor` 同步位置与把手（不阻塞首屏）
+      10. `pagehide` 时依次销毁 `wallpaper`、`contextMenu`、`layoutWindow`、`layoutEditor` 与 `pluginHost`
 ```
 
 步骤 2 必须在步骤 3 之前：`load()` 只读取已声明的键。
@@ -224,6 +227,7 @@ newtab.html
 | | `settings` | `{ id, settings, external }` | 某插件设置变化 |
 | | `data` | `{ id, key, value, external }` | 某插件私有数据变化；运行实例据此收到事件 |
 | `PluginHost` | `status` | `{ id, status, error }` | 当前页运行状态变化，不写入存储 |
+| | `previewstatus` | `{ status, error }` | 编辑器预览实例状态变化，不写入存储 |
 | | `widgetschange` | `HTMLElement[]` | 已挂载插件卡片增减时通知 `LayoutEditor` 刷新 |
 
 ## 8. 备份：参与者模式
