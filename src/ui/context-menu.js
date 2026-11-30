@@ -15,18 +15,21 @@ const VIEWPORT_MARGIN = 10;
  */
 export class ContextMenu {
   #el;
+  #abort = new AbortController();
+  #unsubDismiss;
 
   constructor() {
+    const { signal } = this.#abort;
     this.#el = h("div", { class: "menu menu--context", role: "menu", hidden: true });
     document.body.append(this.#el);
-    registerDismissable({
+    this.#unsubDismiss = registerDismissable({
       isOpen: () => !this.#el.hidden,
       contains: (target) => this.#el.contains(target),
       close: () => this.close()
     });
     // 页面滚动或窗口尺寸变化后坐标已失效，直接收起
-    window.addEventListener("resize", () => this.close());
-    window.addEventListener("scroll", () => this.close(), true);
+    window.addEventListener("resize", () => this.close(), { signal });
+    window.addEventListener("scroll", () => this.close(), { capture: true, signal });
   }
 
   open(x, y, items) {
@@ -43,6 +46,15 @@ export class ContextMenu {
 
   close() {
     this.#el.hidden = true;
+    this.#el.replaceChildren();
+  }
+
+  dispose() {
+    this.close();
+    this.#abort.abort();
+    this.#unsubDismiss?.();
+    this.#unsubDismiss = null;
+    this.#el.remove();
   }
 
   #createItem(item) {

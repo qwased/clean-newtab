@@ -143,6 +143,8 @@ export class PluginInstance {
               hosts: [...this.#record.grants.hosts]
             }
           });
+          // 源码已交给沙箱编译，宿主不再保留一份副本
+          this.#pkg = null;
         }
         break;
       case "running":
@@ -220,7 +222,8 @@ export class PluginInstance {
       this.#startSettlers.reject(error);
       this.#startSettlers = null;
     }
-    clearTimeout(this.#startTimer);
+    if (this.#iframe?.contentWindow) this.#post("stop", null, true);
+    this.#destroy();
   }
 
   #setStatus(status, error = "") {
@@ -233,6 +236,8 @@ export class PluginInstance {
     if (this.#destroyed) return;
     this.#destroyed = true;
     clearTimeout(this.#startTimer);
+    this.#startSettlers = null;
+    this.#pkg = null;
     this.#broker?.dispose();
     window.removeEventListener("message", this.#onMessage);
     this.#iframe?.remove();

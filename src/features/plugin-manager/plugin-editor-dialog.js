@@ -223,6 +223,11 @@ export class PluginEditorDialog {
       this.#saving = false;
       this.#invalidatePreview();
       this.#syncBusy();
+      refs.reviewHosts.replaceChildren();
+      refs.sourceInput.value = "";
+      refs.styleInput.value = "";
+      refs.settingsInput.value = "";
+      refs.hostsInput.value = "";
     });
   }
 

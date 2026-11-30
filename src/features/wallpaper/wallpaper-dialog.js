@@ -126,6 +126,13 @@ export class WallpaperDialog {
     this.#wallpaper.on("settings", () => {
       if (this.#dialog.isOpen) this.#renderSettings();
     });
+    this.#dialog.onClose(() => {
+      // 关闭弹窗后释放缩略图卡片与图片节点，避免常驻数百个 DOM 节点
+      refs.grid.replaceChildren();
+      if (!this.#wallpaper.settings.enabled) {
+        this.#wallpaper.index.release();
+      }
+    });
   }
 
   // ---------- 操作 ----------
@@ -134,10 +141,12 @@ export class WallpaperDialog {
     this.#setStatus(force ? "正在重新加载壁纸列表…" : "正在加载壁纸列表…", "pending");
     try {
       const { stale } = await this.#wallpaper.index.load({ force });
+      if (!this.#dialog.isOpen) return;
       this.#renderBrowser();
       this.#renderSettings();
       if (stale) this.#setStatus("网络不可用，显示的是本地缓存的壁纸列表", "pending");
     } catch (err) {
+      if (!this.#dialog.isOpen) return;
       this.#setStatus(err.message, "error");
     }
   }

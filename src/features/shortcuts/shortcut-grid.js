@@ -230,7 +230,10 @@ export class ShortcutGrid {
       next.set(item.id, cached?.signature === signature ? cached : { el: this.#createCard(item), signature });
     }
     this.#cards = next;
-    reconcileChildren(this.#root, [...[...next.values()].map((card) => card.el), this.#addButton]);
+    const handle = this.#root.querySelector(":scope > .layout-handle");
+    const desired = [...[...next.values()].map((card) => card.el), this.#addButton];
+    if (handle) desired.push(handle);
+    reconcileChildren(this.#root, desired);
   }
 
   #createCard(item) {

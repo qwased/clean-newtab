@@ -3,7 +3,6 @@ import { toUserMessage } from "../../lib/errors.js";
 import { confirmDialog } from "../../ui/confirm.js";
 import { Dialog } from "../../ui/dialog.js";
 import { icon } from "../../ui/icons.js";
-import { PluginEditorDialog } from "./plugin-editor-dialog.js";
 import {
   PLUGIN_LIMITS,
   parsePluginPackage,
@@ -78,10 +77,11 @@ export class PluginManagerDialog {
   #plugins;
   #pluginHost;
   #toast;
-  #editor;
+  #editor = null;
+  #editorPromise = null;
   #dialog;
-  #uninstallDialog;
-  #settingsDialog;
+  #uninstallDialog = null;
+  #settingsDialog = null;
   #uninstallResolve = null;
   #settingsId = null;
   #settingsSession = 0;
@@ -91,35 +91,18 @@ export class PluginManagerDialog {
    *   plugins: import("./plugin-service.js").PluginService,
    *   pluginHost: import("./runtime/plugin-host.js").PluginHost,
    *   toast: import("../../ui/toast.js").Toast,
-   *   editor?: PluginEditorDialog
+   *   editor?: any
    * }} deps
    */
   constructor({ plugins, pluginHost, toast, editor = null }) {
     this.#plugins = plugins;
     this.#pluginHost = pluginHost;
     this.#toast = toast;
+    this.#editor = editor;
     this.#dialog = new Dialog({
       title: "自定义插件",
       className: "dialog--plugins",
       content: MANAGER_TEMPLATE
-    });
-    this.#uninstallDialog = new Dialog({
-      title: "卸载插件",
-      className: "dialog--confirm dialog--plugin-uninstall",
-      content: UNINSTALL_TEMPLATE
-    });
-    this.#settingsDialog = new Dialog({
-      title: "插件设置",
-      className: "dialog--plugin-settings",
-      content: SETTINGS_TEMPLATE
-    });
-    this.#editor = editor ?? new PluginEditorDialog({
-      plugins,
-      pluginHost,
-      toast,
-      onSaved: () => {
-        if (this.#dialog.isOpen) this.#render();
-      }
     });
     this.#bind();
     plugins.on("change", () => {
@@ -136,9 +119,72 @@ export class PluginManagerDialog {
     this.#dialog.open();
   }
 
+  async #getEditor() {
+    if (this.#editor) return this.#editor;
+    if (!this.#editorPromise) {
+      this.#editorPromise = import("./plugin-editor-dialog.js").then(({ PluginEditorDialog }) => {
+        this.#editor = new PluginEditorDialog({
+          plugins: this.#plugins,
+          pluginHost: this.#pluginHost,
+          toast: this.#toast,
+          onSaved: () => {
+            if (this.#dialog.isOpen) this.#render();
+          }
+        });
+        return this.#editor;
+      });
+    }
+    return this.#editorPromise;
+  }
+
+  #ensureUninstallDialog() {
+    if (this.#uninstallDialog) return this.#uninstallDialog;
+    const dialog = new Dialog({
+      title: "卸载插件",
+      className: "dialog--confirm dialog--plugin-uninstall",
+      content: UNINSTALL_TEMPLATE
+    });
+    const refs = dialog.refs;
+    refs.uninstallCancel.addEventListener("click", () => dialog.close());
+    refs.uninstallConfirm.addEventListener("click", () => {
+      this.#resolveUninstall({ confirmed: true, deleteData: refs.deleteData.checked });
+      dialog.close();
+    });
+    dialog.onClose(() => {
+      this.#resolveUninstall({ confirmed: false, deleteData: false });
+    });
+    this.#uninstallDialog = dialog;
+    return dialog;
+  }
+
+  #ensureSettingsDialog() {
+    if (this.#settingsDialog) return this.#settingsDialog;
+    const dialog = new Dialog({
+      title: "插件设置",
+      className: "dialog--plugin-settings",
+      content: SETTINGS_TEMPLATE
+    });
+    const refs = dialog.refs;
+    refs.settingsCancel.addEventListener("click", () => dialog.close());
+    refs.settingsForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      void this.#saveSettings();
+    });
+    dialog.onClose(() => {
+      this.#settingsSession += 1;
+      this.#settingsId = null;
+      refs.settingsSave.disabled = false;
+      refs.settingsFields.replaceChildren();
+    });
+    this.#settingsDialog = dialog;
+    return dialog;
+  }
+
   #bind() {
     const refs = this.#dialog.refs;
-    refs.newBtn.addEventListener("click", () => this.#editor.openForNew());
+    refs.newBtn.addEventListener("click", () => {
+      void this.#getEditor().then((editor) => editor.openForNew());
+    });
     refs.importBtn.addEventListener("click", () => refs.fileInput.click());
     refs.fileInput.addEventListener("change", () => void this.#import(refs.fileInput.files?.[0]));
     refs.globalEnabled.addEventListener("change", () => void this.#setGlobalEnabled(refs.globalEnabled.checked));
@@ -147,7 +193,7 @@ export class PluginManagerDialog {
       const button = event.target.closest("button[data-action]");
       if (!button) return;
       const { action, id } = button.dataset;
-      if (action === "edit") void this.#editor.openForEdit(id);
+      if (action === "edit") void this.#getEditor().then((editor) => editor.openForEdit(id));
       else if (action === "settings") this.#openSettings(id);
       else if (action === "export") void this.#export(id, button);
       else if (action === "rollback") void this.#rollback(id, button);
@@ -157,27 +203,8 @@ export class PluginManagerDialog {
       const input = event.target.closest('input[data-action="toggle"]');
       if (input) void this.#setEnabled(input.dataset.id, input.checked, input);
     });
-
-    const uninstallRefs = this.#uninstallDialog.refs;
-    uninstallRefs.uninstallCancel.addEventListener("click", () => this.#uninstallDialog.close());
-    uninstallRefs.uninstallConfirm.addEventListener("click", () => {
-      this.#resolveUninstall({ confirmed: true, deleteData: uninstallRefs.deleteData.checked });
-      this.#uninstallDialog.close();
-    });
-    this.#uninstallDialog.onClose(() => {
-      this.#resolveUninstall({ confirmed: false, deleteData: false });
-    });
-
-    const settingsRefs = this.#settingsDialog.refs;
-    settingsRefs.settingsCancel.addEventListener("click", () => this.#settingsDialog.close());
-    settingsRefs.settingsForm.addEventListener("submit", (event) => {
-      event.preventDefault();
-      void this.#saveSettings();
-    });
-    this.#settingsDialog.onClose(() => {
-      this.#settingsSession += 1;
-      this.#settingsId = null;
-      settingsRefs.settingsSave.disabled = false;
+    this.#dialog.onClose(() => {
+      refs.rows.replaceChildren();
     });
   }
 
@@ -321,7 +348,10 @@ export class PluginManagerDialog {
       return;
     }
     this.#setError("");
-    if (this.#dialog.isOpen) this.#editor.openForImport(result.value);
+    if (this.#dialog.isOpen) {
+      const editor = await this.#getEditor();
+      if (this.#dialog.isOpen) editor.openForImport(result.value);
+    }
   }
 
   async #export(id, button) {
@@ -373,13 +403,14 @@ export class PluginManagerDialog {
 
   #askUninstall(record) {
     this.#resolveUninstall({ confirmed: false, deleteData: false });
-    const refs = this.#uninstallDialog.refs;
-    this.#uninstallDialog.setTitle(`卸载「${record.manifest.name}」`);
+    const dialog = this.#ensureUninstallDialog();
+    const refs = dialog.refs;
+    dialog.setTitle(`卸载「${record.manifest.name}」`);
     refs.uninstallMessage.textContent = `将删除「${record.manifest.name}」（${record.id}）的源码、注册信息和授权，并停止运行。`;
     refs.deleteData.checked = false;
     return new Promise((resolve) => {
       this.#uninstallResolve = resolve;
-      this.#uninstallDialog.open();
+      dialog.open();
     });
   }
 
@@ -412,17 +443,18 @@ export class PluginManagerDialog {
   #openSettings(id) {
     const record = this.#plugins.find(id);
     if (!record?.manifest.settings.length) return;
-    const refs = this.#settingsDialog.refs;
+    const dialog = this.#ensureSettingsDialog();
+    const refs = dialog.refs;
     this.#settingsId = id;
     this.#settingsSession += 1;
-    this.#settingsDialog.setTitle(`设置 · ${record.manifest.name}`);
+    dialog.setTitle(`设置 · ${record.manifest.name}`);
     const values = this.#plugins.settingsFor(id);
     refs.settingsFields.replaceChildren(...record.manifest.settings.map((field) => (
       this.#createSettingField(field, values[field.key])
     )));
     refs.settingsSave.disabled = false;
     this.#setSettingsError("");
-    this.#settingsDialog.open();
+    dialog.open();
   }
 
   #createSettingField(field, value) {
@@ -536,6 +568,7 @@ export class PluginManagerDialog {
   }
 
   #setSettingsError(message) {
+    if (!this.#settingsDialog) return;
     const { settingsError } = this.#settingsDialog.refs;
     settingsError.textContent = message;
     settingsError.hidden = !message;

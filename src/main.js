@@ -10,21 +10,17 @@ import { ContextMenu } from "./ui/context-menu.js";
 import { hydrateIcons } from "./ui/icons.js";
 import { Toast } from "./ui/toast.js";
 
-import { AppearancePopover } from "./features/appearance/appearance-popover.js";
 import { AppearanceService } from "./features/appearance/appearance-service.js";
-import { BackupDialog } from "./features/backup/backup-dialog.js";
 import { BackupService } from "./features/backup/backup-service.js";
 import { LayoutEditor } from "./features/layout/layout-editor.js";
 import { LayoutService } from "./features/layout/layout-service.js";
 import { LayoutWindowController } from "./features/layout/layout-window.js";
 import { PluginFiles } from "./features/plugin-manager/plugin-files.js";
-import { PluginManagerDialog } from "./features/plugin-manager/plugin-manager-dialog.js";
 import { PluginService } from "./features/plugin-manager/plugin-service.js";
 import { PluginHost } from "./features/plugin-manager/runtime/plugin-host.js";
 import { EngineService } from "./features/search/engine-service.js";
 import { ShortcutService } from "./features/shortcuts/shortcut-service.js";
 import { IconService } from "./features/site-icons/icon-service.js";
-import { WallpaperDialog } from "./features/wallpaper/wallpaper-dialog.js";
 import { WallpaperLayer } from "./features/wallpaper/wallpaper-layer.js";
 import { WallpaperService } from "./features/wallpaper/wallpaper-service.js";
 
@@ -83,13 +79,40 @@ const openLayoutSettings = async (focusModuleId = null) => {
 };
 
 new WallpaperLayer($("#wallpaper"), { wallpaper });
-const wallpaperDialog = new WallpaperDialog({ wallpaper, toast });
-const backupDialog = new BackupDialog({ backup, toast });
-const appearancePopover = new AppearancePopover({
-  appearance,
-  anchor: toolbar.appearanceBtn,
-  onOpenLayout: () => { void openLayoutSettings(); }
-});
+
+let wallpaperDialogPromise = null;
+const openWallpaperDialog = async () => {
+  if (!wallpaperDialogPromise) {
+    wallpaperDialogPromise = import("./features/wallpaper/wallpaper-dialog.js")
+      .then(({ WallpaperDialog }) => new WallpaperDialog({ wallpaper, toast }));
+  }
+  const dialog = await wallpaperDialogPromise;
+  dialog.open();
+};
+
+let backupDialogPromise = null;
+const openBackupDialog = async () => {
+  if (!backupDialogPromise) {
+    backupDialogPromise = import("./features/backup/backup-dialog.js")
+      .then(({ BackupDialog }) => new BackupDialog({ backup, toast }));
+  }
+  const dialog = await backupDialogPromise;
+  dialog.open();
+};
+
+let appearancePopoverPromise = null;
+const toggleAppearancePopover = async () => {
+  if (!appearancePopoverPromise) {
+    appearancePopoverPromise = import("./features/appearance/appearance-popover.js")
+      .then(({ AppearancePopover }) => new AppearancePopover({
+        appearance,
+        anchor: toolbar.appearanceBtn,
+        onOpenLayout: () => { void openLayoutSettings(); }
+      }));
+  }
+  const popover = await appearancePopoverPromise;
+  popover.toggle();
+};
 
 const pluginEnvironment = () => ({
   theme: appearance.theme,
@@ -113,15 +136,47 @@ const pluginHost = new PluginHost({
   onEnvironmentChange: onPluginEnvironmentChange,
   notify: (message) => toast.show(message)
 });
-const pluginManager = new PluginManagerDialog({ plugins, pluginHost, toast });
+
+let pluginManagerPromise = null;
+const openPluginManager = async () => {
+  if (!pluginManagerPromise) {
+    pluginManagerPromise = import("./features/plugin-manager/plugin-manager-dialog.js")
+      .then(({ PluginManagerDialog }) => new PluginManagerDialog({ plugins, pluginHost, toast }));
+  }
+  const dialog = await pluginManagerPromise;
+  dialog.open();
+};
 
 const tokens = { clock: 0, search: 0, shortcuts: 0 };
 let clockView = null;
 let searchView = null;
-let engineManager = null;
+let engineManagerPromise = null;
 let shortcutsView = null;
 let remover = null;
-let shortcutDialog = null;
+let shortcutDialogPromise = null;
+let booted = false;
+
+const openEngineManager = async () => {
+  if (!engineManagerPromise) {
+    engineManagerPromise = import("./features/search/engine-manager-dialog.js")
+      .then(({ EngineManagerDialog }) => new EngineManagerDialog({ engines, toast }));
+  }
+  const dialog = await engineManagerPromise;
+  dialog.open();
+};
+
+const getShortcutDialog = () => {
+  if (!shortcutDialogPromise) {
+    shortcutDialogPromise = import("./features/shortcuts/shortcut-dialog.js")
+      .then(({ ShortcutDialog }) => new ShortcutDialog({
+        shortcuts,
+        icons,
+        toast,
+        onRemove: (id) => remover.remove(id)
+      }));
+  }
+  return shortcutDialogPromise;
+};
 
 const layoutEditor = new LayoutEditor({
   layout,
@@ -140,14 +195,14 @@ async function syncClock(cfg) {
     if (clockView) {
       clockView.dispose();
       clockView = null;
+      if (booted) layoutEditor.refresh();
     }
     clockEl.hidden = true;
-    layoutEditor.refresh();
     return;
   }
   if (clockView) {
     clockView.applyConfig(cfg);
-    layoutEditor.refresh();
+    if (booted && cfg?.position?.mode === "free") layoutEditor.refresh();
     return;
   }
   const token = ++tokens.clock;
@@ -160,7 +215,7 @@ async function syncClock(cfg) {
   }
   clockView = new Clock(clockEl, latestCfg);
   clockView.start();
-  layoutEditor.refresh();
+  if (booted) layoutEditor.refresh();
 }
 
 async function syncSearch(cfg) {
@@ -169,36 +224,30 @@ async function syncSearch(cfg) {
     if (searchView) {
       searchView.dispose();
       searchView = null;
+      if (booted) layoutEditor.refresh();
     }
     searchEl.hidden = true;
-    layoutEditor.refresh();
     return;
   }
   if (searchView) {
     searchView.applyConfig(cfg);
-    layoutEditor.refresh();
+    if (booted && cfg?.position?.mode === "free") layoutEditor.refresh();
     return;
   }
   const token = ++tokens.search;
-  const [{ SearchBar }, { EngineManagerDialog }] = await Promise.all([
-    import("./features/search/search-bar.js"),
-    import("./features/search/engine-manager-dialog.js")
-  ]);
+  const { SearchBar } = await import("./features/search/search-bar.js");
   if (token !== tokens.search) return;
   const latestCfg = layout.getModule("search");
   if (!latestCfg || !layout.isModuleEnabled("search")) {
     searchEl.hidden = true;
     return;
   }
-  if (!engineManager) {
-    engineManager = new EngineManagerDialog({ engines, toast });
-  }
   searchView = new SearchBar(searchEl, {
     engines,
-    onManageEngines: () => engineManager.open(),
+    onManageEngines: () => { void openEngineManager(); },
     config: latestCfg
   });
-  layoutEditor.refresh();
+  if (booted) layoutEditor.refresh();
 }
 
 async function syncShortcuts(cfg) {
@@ -207,21 +256,20 @@ async function syncShortcuts(cfg) {
     if (shortcutsView) {
       shortcutsView.dispose();
       shortcutsView = null;
+      if (booted) layoutEditor.refresh();
     }
     remover?.discard();
     shortcutsEl.hidden = true;
-    layoutEditor.refresh();
     return;
   }
   if (shortcutsView) {
     shortcutsView.applyConfig(cfg);
-    layoutEditor.refresh();
+    if (booted && cfg?.position?.mode === "free") layoutEditor.refresh();
     return;
   }
   const token = ++tokens.shortcuts;
-  const [{ ShortcutGrid }, { ShortcutDialog }, { ShortcutRemover }] = await Promise.all([
+  const [{ ShortcutGrid }, { ShortcutRemover }] = await Promise.all([
     import("./features/shortcuts/shortcut-grid.js"),
-    import("./features/shortcuts/shortcut-dialog.js"),
     import("./features/shortcuts/shortcut-remover.js")
   ]);
   if (token !== tokens.shortcuts) return;
@@ -235,14 +283,6 @@ async function syncShortcuts(cfg) {
   } else {
     remover.discard();
   }
-  if (!shortcutDialog) {
-    shortcutDialog = new ShortcutDialog({
-      shortcuts,
-      icons,
-      toast,
-      onRemove: (id) => remover.remove(id)
-    });
-  }
   shortcutsView = new ShortcutGrid(shortcutsEl, {
     shortcuts,
     icons,
@@ -250,14 +290,14 @@ async function syncShortcuts(cfg) {
     remover,
     contextMenu,
     editToggle: null,
-    onAdd: () => shortcutDialog.openForAdd(),
-    onEdit: (id) => shortcutDialog.openForEdit(id),
+    onAdd: () => { void getShortcutDialog().then((dialog) => dialog.openForAdd()); },
+    onEdit: (id) => { void getShortcutDialog().then((dialog) => dialog.openForEdit(id)); },
     config: latestCfg
   });
   if (layoutEditor.isEditing) {
     shortcutsView.setEditing(true);
   }
-  layoutEditor.refresh();
+  if (booted) layoutEditor.refresh();
 }
 
 layout.on("change", ({ state }) => {
@@ -272,18 +312,21 @@ await Promise.all([
   syncSearch(initialModules.search),
   syncShortcuts(initialModules.shortcuts)
 ]);
+booted = true;
 layoutEditor.refresh();
 
-toolbar.wallpaperBtn.addEventListener("click", () => wallpaperDialog.open());
-toolbar.backupBtn.addEventListener("click", () => backupDialog.open());
-toolbar.pluginsBtn.addEventListener("click", () => pluginManager.open());
-toolbar.appearanceBtn.addEventListener("click", () => appearancePopover.toggle());
+toolbar.wallpaperBtn.addEventListener("click", () => { void openWallpaperDialog(); });
+toolbar.backupBtn.addEventListener("click", () => { void openBackupDialog(); });
+toolbar.pluginsBtn.addEventListener("click", () => { void openPluginManager(); });
+toolbar.appearanceBtn.addEventListener("click", () => { void toggleAppearancePopover(); });
 
 // 3. 首屏已就绪。恢复壁纸与挂载插件放到最后且不阻塞
 document.documentElement.dataset.ready = "";
 wallpaper.init();
 pluginHost.init();
 window.addEventListener("pagehide", () => {
+  wallpaper.dispose();
+  contextMenu.dispose();
   layoutWindow.dispose();
   layoutEditor.dispose();
   void pluginHost.dispose();

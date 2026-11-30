@@ -36,6 +36,9 @@ export class WallpaperService extends Emitter {
   #imageUrl = "";
   #busy = false;
   #retryAt = 0;
+  #initialized = false;
+  #rotationTimer = null;
+  #abort = null;
 
   constructor(store) {
     super();
@@ -53,12 +56,28 @@ export class WallpaperService extends Emitter {
 
   /** 恢复上次的壁纸，并开始定期检查自动更换 */
   async init() {
+    if (this.#initialized) return;
+    this.#initialized = true;
+    this.#abort = new AbortController();
     await this.#showStoredImage();
-    setInterval(() => this.#checkRotation(), ROTATION_CHECK_MS);
+    if (!this.#initialized) return;
+    this.#rotationTimer = setInterval(() => this.#checkRotation(), ROTATION_CHECK_MS);
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden) this.#checkRotation();
-    });
-    this.#checkRotation();
+    }, { signal: this.#abort.signal });
+    // 启动时 store.load() 刚读完配置；未到期时跳过一次多余的 reload IPC
+    if (isRotationDue(this.settings)) this.#checkRotation();
+  }
+
+  /** 释放定时器、事件监听与壁纸 object URL */
+  dispose() {
+    this.#initialized = false;
+    clearInterval(this.#rotationTimer);
+    this.#rotationTimer = null;
+    this.#abort?.abort();
+    this.#abort = null;
+    this.#setImage(null);
+    this.index.release();
   }
 
   // ---------- 读取 ----------

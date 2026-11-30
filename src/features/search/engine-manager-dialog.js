@@ -86,6 +86,10 @@ export class EngineManagerDialog {
     });
     nameInput.addEventListener("input", () => this.#setError(""));
     urlInput.addEventListener("input", () => this.#setError(""));
+    this.#dialog.onClose(() => {
+      rows.replaceChildren();
+      defaultSelect.replaceChildren();
+    });
   }
 
   async #changeDefault(id) {

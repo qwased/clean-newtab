@@ -109,7 +109,16 @@ export class PluginFiles {
 
   /** 清理暂存区和不再被当前/回滚指针引用的版本。 */
   async cleanup(records) {
-    const root = await this.#open([], true);
+    let root;
+    if (!records.length) {
+      try {
+        root = await this.#open([], false);
+      } catch {
+        return;
+      }
+    } else {
+      root = await this.#open([], true);
+    }
     await root.removeEntry(STAGING_DIR, { recursive: true }).catch(() => {});
     const allowed = new Map();
     for (const record of records) {

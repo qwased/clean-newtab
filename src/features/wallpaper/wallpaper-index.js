@@ -29,6 +29,11 @@ export class WallpaperIndex {
     return this.#entries;
   }
 
+  /** 释放内存中的索引列表（已缓存在存储中的副本不受影响） */
+  release() {
+    if (!this.#loading) this.#entries = null;
+  }
+
   /**
    * 加载索引。并发调用共用同一次加载。
    * @param {{ force?: boolean }} options force 为 true 时忽略缓存重新下载

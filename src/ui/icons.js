@@ -40,11 +40,19 @@ export function iconSvg(name, size = 18) {
   return `<svg class="icon" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
 }
 
-/** 创建图标元素 */
+const iconCache = new Map();
+
+/** 创建图标元素（按名称和尺寸缓存原型节点并克隆，避免重复解析 HTML） */
 export function icon(name, size = 18) {
-  const template = document.createElement("template");
-  template.innerHTML = iconSvg(name, size);
-  return template.content.firstElementChild;
+  const key = `${name}:${size}`;
+  let proto = iconCache.get(key);
+  if (!proto) {
+    const template = document.createElement("template");
+    template.innerHTML = iconSvg(name, size);
+    proto = template.content.firstElementChild;
+    iconCache.set(key, proto);
+  }
+  return proto.cloneNode(true);
 }
 
 /** 把 root 内的 <i data-icon="name" data-size="16"></i> 占位符替换成真正的图标 */

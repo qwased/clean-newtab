@@ -64,7 +64,7 @@ export class AppearanceService extends Emitter {
   /** 拖动滑杆时的实时预览：只改界面，不写存储 */
   previewOpacity(value) {
     this.#previewOpacity = sanitizeOpacity(value);
-    this.#apply();
+    this.#apply({ persistHint: false });
   }
 
   /** 松手后提交 */
@@ -94,23 +94,25 @@ export class AppearanceService extends Emitter {
     await this.importData({ theme: DEFAULT_THEME, glassOpacity: OPACITY_DEFAULT });
   }
 
-  #apply() {
+  #apply({ persistHint = true } = {}) {
     const { theme, opacity } = this;
     const glass = Number((opacity / 100).toFixed(2));
     const root = document.documentElement;
     root.dataset.theme = theme;
     root.style.setProperty("--glass", String(glass));
-    try {
-      let existing = {};
+    if (persistHint) {
       try {
-        const parsed = JSON.parse(localStorage.getItem(BOOT_HINT_KEY) || "null");
-        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) existing = parsed;
+        let existing = {};
+        try {
+          const parsed = JSON.parse(localStorage.getItem(BOOT_HINT_KEY) || "null");
+          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) existing = parsed;
+        } catch {
+          // 已有提示损坏时按空对象重建，避免阻塞外观提示写回
+        }
+        localStorage.setItem(BOOT_HINT_KEY, JSON.stringify({ ...existing, theme, glass }));
       } catch {
-        // 已有提示损坏时按空对象重建，避免阻塞外观提示写回
+        // 写不进去只是下次首帧可能闪一下默认主题
       }
-      localStorage.setItem(BOOT_HINT_KEY, JSON.stringify({ ...existing, theme, glass }));
-    } catch {
-      // 写不进去只是下次首帧可能闪一下默认主题
     }
     this.emit("change", { theme, opacity });
   }

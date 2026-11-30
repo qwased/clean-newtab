@@ -46,11 +46,18 @@ export class PluginService extends Emitter {
     store.onExternalChange(KEY.data, (next) => this.#syncData(next));
   }
 
-  /** store.load() 后调用；孤儿文件清理由后台完成，不阻塞首屏。 */
+  /** store.load() 后调用；孤儿文件清理由后台空闲时完成，不阻塞首屏。 */
   init() {
     this.#dataMirror = clone(this.#store.get(KEY.data));
     this.#settingsMirror = clone(this.#store.get(KEY.settings));
-    this.#files.cleanup(this.list).catch((error) => console.warn("[plugins] 清理旧文件失败:", error));
+    const runCleanup = () => {
+      this.#files.cleanup(this.list).catch((error) => console.warn("[plugins] 清理旧文件失败:", error));
+    };
+    if (typeof requestIdleCallback === "function") {
+      requestIdleCallback(runCleanup, { timeout: 2000 });
+    } else {
+      setTimeout(runCleanup, 200);
+    }
   }
 
   get list() {

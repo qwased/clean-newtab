@@ -70,6 +70,7 @@ export class LayoutEditor {
   #observers = [];
   #guideX;
   #guideY;
+  #topbarEl = null;
 
   /**
    * @param {{
@@ -131,10 +132,11 @@ export class LayoutEditor {
 
   /** 重新扫描已挂载的内置模块与插件并刷新位置样式和把手 */
   refresh() {
+    const topbarRect = this.#getTopbarRect();
     for (const id of BUILTIN_MODULES) {
-      this.#syncBuiltinModule(id);
+      this.#syncBuiltinModule(id, topbarRect);
     }
-    this.#syncPlugins();
+    this.#syncPlugins(topbarRect);
   }
 
   /** 清理事件监听、观察器与编辑把手 */
@@ -208,7 +210,7 @@ export class LayoutEditor {
     return [...this.#pluginWidgetsRoot.querySelectorAll(":scope > .plugin-widget[data-plugin-id]")];
   }
 
-  #syncBuiltinModule(id) {
+  #syncBuiltinModule(id, topbarRect = this.#getTopbarRect()) {
     const el = this.#getBuiltinElement(id);
     if (!el) return;
     const cfg = this.#layout.getModule?.(id);
@@ -222,7 +224,7 @@ export class LayoutEditor {
     el.dataset.layoutId = id;
     const pos = cfg?.position || { mode: "flow", xPct: 0, yPct: 0 };
     if (this.#drag?.el !== el) {
-      this.#applyPosition(el, pos);
+      this.#applyPosition(el, pos, topbarRect);
     }
     if (this.#editing) {
       this.#ensureHandle(el, {
@@ -237,7 +239,7 @@ export class LayoutEditor {
     }
   }
 
-  #syncPlugins() {
+  #syncPlugins(topbarRect = this.#getTopbarRect()) {
     const widgets = this.#getPluginElements();
     for (const el of widgets) {
       const pluginId = el.dataset.pluginId;
@@ -255,7 +257,7 @@ export class LayoutEditor {
 
       const pos = pluginCfg?.position || { mode: "flow", xPct: 0, yPct: 0 };
       if (this.#drag?.el !== el) {
-        this.#applyPosition(el, pos);
+        this.#applyPosition(el, pos, topbarRect);
       }
 
       if (this.#editing) {
@@ -280,13 +282,13 @@ export class LayoutEditor {
     }
   }
 
-  #applyPosition(el, pos) {
+  #applyPosition(el, pos, topbarRect = this.#getTopbarRect()) {
     if (pos?.mode === "free") {
       el.dataset.layoutMode = "free";
       el.style.setProperty("--layout-x", String(pos.xPct ?? 0));
       el.style.setProperty("--layout-y", String(pos.yPct ?? 0));
-      this.#clampFreeElement(el, pos);
-    } else {
+      this.#clampFreeElement(el, pos, topbarRect);
+    } else if (el.dataset.layoutMode === "free") {
       this.#clearPosition(el);
     }
   }
@@ -297,14 +299,13 @@ export class LayoutEditor {
     el.style.removeProperty("--layout-y");
   }
 
-  #clampFreeElement(el, pos) {
+  #clampFreeElement(el, pos, topbarRect = this.#getTopbarRect()) {
     if (window.innerWidth < NARROW_BREAKPOINT) return;
     const rect = el.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     const { cx, cy } = pctToCenter(pos.xPct ?? 0, pos.yPct ?? 0, vw, vh);
-    const topbarRect = this.#getTopbarRect();
     const clamped = clampCenter(cx, cy, rect, vw, vh, topbarRect);
     const next = centerToPct(clamped.cx, clamped.cy, vw, vh);
     el.style.setProperty("--layout-x", String(next.xPct));
@@ -312,22 +313,25 @@ export class LayoutEditor {
   }
 
   #getTopbarRect() {
-    const topbar = document.querySelector(".topbar");
-    if (!topbar) return null;
-    const rect = topbar.getBoundingClientRect();
+    if (!this.#topbarEl || !this.#topbarEl.isConnected) {
+      this.#topbarEl = document.querySelector(".topbar");
+    }
+    if (!this.#topbarEl) return null;
+    const rect = this.#topbarEl.getBoundingClientRect();
     return rect.width && rect.height ? rect : null;
   }
 
   #onResize() {
     if (this.#drag || window.innerWidth < NARROW_BREAKPOINT) return;
+    const topbarRect = this.#getTopbarRect();
     for (const id of BUILTIN_MODULES) {
       const el = this.#getBuiltinElement(id);
       const pos = this.#layout.getModule?.(id)?.position;
-      if (el && pos?.mode === "free" && !el.hidden) this.#applyPosition(el, pos);
+      if (el && pos?.mode === "free" && !el.hidden) this.#applyPosition(el, pos, topbarRect);
     }
     for (const el of this.#getPluginElements()) {
       const pos = this.#layout.getPluginLayout?.(el.dataset.pluginId)?.position;
-      if (pos?.mode === "free") this.#applyPosition(el, pos);
+      if (pos?.mode === "free") this.#applyPosition(el, pos, topbarRect);
     }
   }
 
@@ -435,6 +439,7 @@ export class LayoutEditor {
       startCy: rect.top + rect.height / 2,
       origPos: { ...currentPos },
       lastPct: null,
+      topbarRect: this.#getTopbarRect(),
       started: false,
       frame: 0
     };
@@ -526,7 +531,7 @@ export class LayoutEditor {
     this.#guideX.hidden = !snapX;
     this.#guideY.hidden = !snapY;
 
-    const clamped = clampCenter(targetCx, targetCy, drag.rect, vw, vh, this.#getTopbarRect());
+    const clamped = clampCenter(targetCx, targetCy, drag.rect, vw, vh, drag.topbarRect);
     const next = centerToPct(clamped.cx, clamped.cy, vw, vh);
     if (snapX && Math.abs(clamped.cx - vw / 2) < 1) next.xPct = 0;
     if (snapY && Math.abs(clamped.cy - vh / 2) < 1) next.yPct = 0;

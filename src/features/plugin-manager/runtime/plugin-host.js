@@ -103,7 +103,10 @@ export class PluginHost extends Emitter {
       environment: this.#environment,
       notify: this.#notify,
       preview: true,
-      onStatus: (status) => this.emit("previewstatus", status)
+      onStatus: (status) => {
+        if (status.status === "error") this.#previews.delete(instance);
+        this.emit("previewstatus", status);
+      }
     });
     this.#previews.add(instance);
     try {
@@ -188,7 +191,15 @@ export class PluginHost extends Emitter {
       environment: this.#environment,
       notify: this.#notify,
       onStatus: ({ status, error }) => {
-        if (error) this.#errors.set(id, error);
+        if (status === "error") {
+          if (error) this.#errors.set(id, error);
+          if (this.#instances.get(id) === next) {
+            this.#instances.delete(id);
+            this.#slots.remove(id);
+          }
+        } else if (error) {
+          this.#errors.set(id, error);
+        }
         this.emit("status", { id, status, error });
       }
     });
