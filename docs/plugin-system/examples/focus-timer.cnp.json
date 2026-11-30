@@ -1,0 +1,35 @@
+{
+  "format": "clean-newtab-plugin",
+  "formatVersion": 1,
+  "manifest": {
+    "id": "local.example.focus-timer",
+    "name": "专注计时",
+    "version": "1.0.0",
+    "description": "轻量番茄钟小组件，支持设置专注时长与结束提醒。",
+    "author": "Clean Newtab Examples",
+    "apiVersion": 1,
+    "permissions": [],
+    "hosts": [],
+    "contributes": {
+      "widget": {
+        "slot": "main.afterShortcuts",
+        "size": "half"
+      }
+    },
+    "settings": [
+      {
+        "key": "minutes",
+        "type": "number",
+        "title": "单次专注分钟数",
+        "default": 25,
+        "minimum": 1,
+        "maximum": 90,
+        "step": 1
+      }
+    ]
+  },
+  "files": {
+    "plugin.js": "definePlugin({\n  activate(context) {\n    const { root, signal } = context;\n    root.className = \"focus-card\";\n\n    const head = document.createElement(\"div\");\n    head.className = \"focus-card__head\";\n\n    const title = document.createElement(\"h2\");\n    title.className = \"focus-card__title\";\n    title.textContent = \"今日专注\";\n\n    const badge = document.createElement(\"span\");\n    badge.className = \"tag\";\n\n    head.append(title, badge);\n\n    const display = document.createElement(\"div\");\n    display.className = \"focus-card__time\";\n    display.setAttribute(\"role\", \"timer\");\n    display.setAttribute(\"aria-live\", \"off\");\n\n    const actions = document.createElement(\"div\");\n    actions.className = \"focus-card__actions\";\n\n    const toggleBtn = document.createElement(\"button\");\n    toggleBtn.type = \"button\";\n    toggleBtn.className = \"btn btn--primary btn--sm\";\n\n    const resetBtn = document.createElement(\"button\");\n    resetBtn.type = \"button\";\n    resetBtn.className = \"btn btn--outline btn--sm\";\n    resetBtn.textContent = \"重置\";\n\n    actions.append(toggleBtn, resetBtn);\n\n    let durationSeconds = (Number(context.settings.minutes) || 25) * 60;\n    let remaining = durationSeconds;\n    let timerId = 0;\n\n    const format = (seconds) => {\n      const m = String(Math.floor(seconds / 60)).padStart(2, \"0\");\n      const s = String(seconds % 60).padStart(2, \"0\");\n      return `${m}:${s}`;\n    };\n\n    const render = () => {\n      badge.textContent = timerId ? \"进行中\" : `${Math.round(durationSeconds / 60)} 分钟`;\n      display.textContent = format(remaining);\n      toggleBtn.textContent = timerId ? \"暂停\" : remaining < durationSeconds && remaining > 0 ? \"继续\" : \"开始专注\";\n      resetBtn.disabled = !timerId && remaining === durationSeconds;\n    };\n\n    const stopTimer = () => {\n      if (!timerId) return;\n      clearInterval(timerId);\n      timerId = 0;\n    };\n\n    const reset = () => {\n      stopTimer();\n      remaining = durationSeconds;\n      render();\n    };\n\n    toggleBtn.addEventListener(\"click\", () => {\n      if (timerId) {\n        stopTimer();\n        render();\n        return;\n      }\n      if (remaining <= 0) remaining = durationSeconds;\n      timerId = setInterval(() => {\n        remaining -= 1;\n        if (remaining <= 0) {\n          remaining = 0;\n          stopTimer();\n          void context.host.notify(\"专注计时结束\");\n        }\n        render();\n      }, 1000);\n      render();\n    }, { signal });\n\n    resetBtn.addEventListener(\"click\", reset, { signal });\n\n    context.onSettingsChange((next) => {\n      const nextSeconds = (Number(next.minutes) || 25) * 60;\n      if (nextSeconds !== durationSeconds) {\n        durationSeconds = nextSeconds;\n        if (!timerId) remaining = durationSeconds;\n        render();\n      }\n    });\n\n    context.onDispose(() => {\n      stopTimer();\n      root.replaceChildren();\n    });\n\n    render();\n    root.replaceChildren(head, display, actions);\n  }\n});\n",
+    "style.css": ".focus-card {\n  display: grid;\n  gap: 12px;\n}\n\n.focus-card__head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n}\n\n.focus-card__title {\n  margin: 0;\n  font-size: 14px;\n  font-weight: 600;\n}\n\n.focus-card__time {\n  font-size: 32px;\n  font-weight: 300;\n  font-variant-numeric: tabular-nums;\n  line-height: 1.1;\n}\n\n.focus-card__actions {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 8px;\n}\n"
+  }
+}

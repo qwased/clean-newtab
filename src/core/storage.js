@@ -2,7 +2,8 @@
  * 存储适配层：把 chrome.storage 与 Web Storage 统一成同一个接口。
  *
  *   area.get(defaults)  -> Promise<object>   缺失的键返回 defaults 里的值
- *   area.set(patch)     -> Promise<void>
+ *   area.set(patch)     -> Promise<void>  写入失败时警告并保留现有行为
+ *   area.setChecked(patch) -> Promise<void> 写入失败时抛出，用于安装等需要确认落盘的操作
  *   area.remove(key)    -> Promise<void>
  *   area.onChange(fn)   fn(patch) 在「任意上下文」写入后触发（含当前页面自己）
  *
@@ -32,10 +33,14 @@ class ChromeArea {
 
   async set(patch) {
     try {
-      await this.#area.set(patch);
+      await this.setChecked(patch);
     } catch (err) {
       console.warn(`[storage] 写入 ${this.#name} 失败:`, err);
     }
+  }
+
+  async setChecked(patch) {
+    await this.#area.set(patch);
   }
 
   async remove(key) {
@@ -78,6 +83,12 @@ class WebArea {
       } catch (err) {
         console.warn("[storage] Web Storage 写入失败:", err);
       }
+    }
+  }
+
+  async setChecked(patch) {
+    for (const [key, value] of Object.entries(patch)) {
+      this.#backend.setItem(WEB_PREFIX + key, JSON.stringify(value));
     }
   }
 

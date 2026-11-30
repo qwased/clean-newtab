@@ -23,8 +23,13 @@ export class FakeArea {
 
   async set(patch) {
     if (this.gate) await this.gate;
+    if (this.writeError) throw this.writeError;
     this.writes.push(structuredClone(patch));
     Object.assign(this.data, structuredClone(patch));
+  }
+
+  async setChecked(patch) {
+    await this.set(patch);
   }
 
   async remove(key) {

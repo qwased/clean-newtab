@@ -19,6 +19,10 @@
 | `wallpaperRandom` | `WallpaperService` | `WallpaperRandom` | 见下 | 随机范围与自动轮换设置 |
 | `iconCache` | `IconService` | `{ [origin]: IconEntry }` | `{}` | 站点图标缓存 |
 | `wallpaperIndexCache` | `WallpaperIndex`（`readRaw`） | `{ fetchedAt, entries }` | 无 | 壁纸索引缓存，体积大，按需读取，不进内存、不同步 |
+| `pluginRegistry` | `PluginService` | `PluginRecord[]` | `[]` | 自定义插件清单、内容哈希、启用目标与授权，不含源码和运行状态 |
+| `pluginSettings` | `PluginService` | `{ [pluginId]: object }` | `{}` | 按清单校验的插件设置 |
+| `pluginData` | `PluginService` | `{ [pluginId]: object }` | `{}` | 插件经受限 RPC 写入的私有 JSON 数据 |
+| `pluginPrefs` | `PluginService` | `{ enabled: boolean }` | `{ enabled: true }` | 是否全局暂停所有自定义插件 |
 
 ### 数据结构
 
@@ -85,6 +89,15 @@ type WallpaperIndexEntry = {
 | 图标缓存总大小 | 4 MB（data URL 字符数），超出后淘汰最早的 |
 | 单个图标文件 | 128 KB |
 | 网址长度 | 4096 |
+| 单个插件包 / JavaScript / CSS | 512 KiB / 256 KiB / 64 KiB |
+| 已安装插件数量 | 50 |
+| 单插件设置或私有数据 | 64 KiB |
+| 全部插件私有数据 | 2 MiB |
+| 普通插件 RPC 消息 | 64 KiB（初始化消息使用包大小上限） |
+
+插件 `PluginRecord`、设置字段、授权和内容哈希的完整定义见
+[插件开发指南](plugin-system/DEVELOPMENT.md) 与 [总体技术方案](plugin-system/README.md)。
+运行状态、iframe、错误和 Pending RPC 不持久化。
 
 ## 2. 会话存储（`chrome.storage.session`）
 
@@ -122,7 +135,21 @@ type WallpaperIndexEntry = {
 - 「清理旧壁纸」删除除当前壁纸以外的全部文件
 - 「恢复默认设置」不删除文件（可在壁纸面板里清理）
 
-## 5. 备份文件格式
+## 5. 插件源码文件（OPFS）
+
+自定义插件源码与第一方壁纸分开存放：
+
+```
+<OPFS 根>/plugins/.staging/<随机安装 ID>/
+<OPFS 根>/plugins/<插件 ID 哈希>/<内容 SHA-256>/{manifest.json,plugin.js,style.css}
+```
+
+- 安装先写暂存目录、回读校验，再写版本目录，最后通过 `Store.commitChecked()` 提交注册表指针
+- 只有注册表当前或回滚指针引用的版本会保留；暂存与无引用版本在启动时清理
+- 卸载但保留数据只删除源码和注册信息；选择删除数据才会移除对应设置与 `pluginData`
+- 浏览器不能向扩展安装目录写入新文件，因此自定义源码不会进入发布 zip
+
+## 6. 备份文件格式
 
 导出的文件名：`newtab-backup-YYYY-MM-DD.json`。
 
@@ -158,7 +185,8 @@ type WallpaperIndexEntry = {
 | `shortcuts` | `ShortcutService` | **导入失败**（这是判断「是不是备份文件」的依据） |
 | `wallpaperRandom` | `WallpaperService` | 保持当前值 |
 
-不进备份的数据：当前壁纸及其文件、图标缓存、壁纸索引缓存（都可以重新获取）。
+不进备份的数据：当前壁纸及其文件、图标缓存、壁纸索引缓存（都可以重新获取），以及自定义插件源码、授权、设置和私有数据。
+插件通过单独的 `.cnp.json` 导出；导入普通配置不会安装或执行第三方代码。
 
 导入是「先全部校验，再全部应用」：`shortcuts` 缺失或没有任何有效条目时，
 整个导入中止，不会出现只导入了一半的状态。

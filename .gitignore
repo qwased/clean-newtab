@@ -7,3 +7,6 @@ dist/
 *.zip
 
 node_modules/
+
+# 本地 Edge CDP 视觉调试 skill（含本机 Windows 路径约定，不纳入版本控制）
+.agents/skills/edge-cdp-visual-debug/

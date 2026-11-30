@@ -20,3 +20,4 @@
 @import url("../features/search/search.css") layer(features);
 @import url("../features/shortcuts/shortcuts.css") layer(features);
 @import url("../features/wallpaper/wallpaper.css") layer(features);
+@import url("../features/plugin-manager/plugin-manager.css") layer(features);

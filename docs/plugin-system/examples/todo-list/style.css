@@ -1,0 +1,86 @@
+.todo-card {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.todo-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.todo-card__title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.todo-card__meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.todo-card__form {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+
+.todo-card__input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+}
+
+.todo-card__list {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.todo-card__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+}
+
+.todo-card__label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.todo-card__label input {
+  flex: none;
+  accent-color: var(--accent);
+}
+
+.todo-card__text {
+  min-width: 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.todo-card__item.is-done .todo-card__text {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.todo-card__remove {
+  flex: none;
+  height: 26px;
+  padding: 0 8px;
+  font-size: 12px;
+}

@@ -1,0 +1,50 @@
+{
+  "id": "local.example.quick-note",
+  "name": "随手记",
+  "version": "1.0.0",
+  "description": "在新标签页保存一段本地便签，支持设置项实时联动与本机存储。",
+  "author": "Clean Newtab Examples",
+  "apiVersion": 1,
+  "permissions": ["storage"],
+  "hosts": [],
+  "contributes": {
+    "widget": {
+      "slot": "main.afterShortcuts",
+      "size": "full"
+    }
+  },
+  "settings": [
+    {
+      "key": "compact",
+      "type": "boolean",
+      "title": "紧凑模式",
+      "default": false
+    },
+    {
+      "key": "placeholder",
+      "type": "string",
+      "title": "占位提示",
+      "default": "记录此刻的想法…",
+      "maxLength": 60
+    },
+    {
+      "key": "rows",
+      "type": "number",
+      "title": "文本框行数",
+      "default": 3,
+      "minimum": 2,
+      "maximum": 8,
+      "step": 1
+    },
+    {
+      "key": "tone",
+      "type": "select",
+      "title": "表面风格",
+      "default": "solid",
+      "options": [
+        { "value": "solid", "label": "常规" },
+        { "value": "subtle", "label": "柔和" }
+      ]
+    }
+  ]
+}

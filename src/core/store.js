@@ -68,6 +68,23 @@ export class Store {
     }
   }
 
+  /** 落盘成功后才提交内存；失败时保留原值并抛出，供安装、卸载等确认型操作使用。 */
+  async commitChecked(patch) {
+    const keys = Object.keys(patch);
+    const sanitized = {};
+    for (const key of keys) {
+      const def = this.#def(key);
+      sanitized[key] = def.sanitize(patch[key]);
+      this.#pendingWrites.set(key, (this.#pendingWrites.get(key) || 0) + 1);
+    }
+    try {
+      await this.#area.setChecked(sanitized);
+      for (const key of keys) this.#values.set(key, sanitized[key]);
+    } finally {
+      for (const key of keys) this.#pendingWrites.set(key, this.#pendingWrites.get(key) - 1);
+    }
+  }
+
   /** 绕过内存，从磁盘重新读取一个键（用于跨标签页竞争敏感的数据，例如壁纸轮换计时） */
   async reload(key) {
     const def = this.#def(key);

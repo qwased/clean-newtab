@@ -1,0 +1,27 @@
+{
+  "id": "local.example.focus-timer",
+  "name": "专注计时",
+  "version": "1.0.0",
+  "description": "轻量番茄钟小组件，支持设置专注时长与结束提醒。",
+  "author": "Clean Newtab Examples",
+  "apiVersion": 1,
+  "permissions": [],
+  "hosts": [],
+  "contributes": {
+    "widget": {
+      "slot": "main.afterShortcuts",
+      "size": "half"
+    }
+  },
+  "settings": [
+    {
+      "key": "minutes",
+      "type": "number",
+      "title": "单次专注分钟数",
+      "default": 25,
+      "minimum": 1,
+      "maximum": 90,
+      "step": 1
+    }
+  ]
+}

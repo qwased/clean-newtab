@@ -1,0 +1,38 @@
+/* 沙箱只继承宿主令牌与控件，透明背景由 iframe 外的宿主页面透出。 */
+html {
+  height: auto;
+  background: transparent;
+}
+
+body {
+  min-height: 0;
+  background: transparent;
+}
+
+#plugin-root {
+  width: 100%;
+  min-width: 0;
+  padding: 16px;
+}
+
+/* init 与 activate 完成前不显示空根或插件的半初始化内容。 */
+html:not([data-ready]) #plugin-root {
+  visibility: hidden !important;
+}
+
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+/* 每个沙箱都单独落实减少动态，不能依赖宿主页面的媒体查询。 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

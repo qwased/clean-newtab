@@ -131,3 +131,23 @@ test("readRaw / writeRaw：不需要声明，也不进内存", async () => {
   assert.deepEqual(area.data.blob, { big: true });
   assert.deepEqual(await store.readRaw("blob"), { big: true });
 });
+
+test("commitChecked：落盘成功后才更新内存", async () => {
+  const { area, store } = await createStore({ count: 1 });
+  let release;
+  area.gate = new Promise((resolve) => { release = resolve; });
+  const write = store.commitChecked({ count: 2 });
+  assert.equal(store.get("count"), 1);
+  release();
+  await write;
+  assert.equal(store.get("count"), 2);
+  assert.equal(area.data.count, 2);
+});
+
+test("commitChecked：写入失败保留原值并向调用方抛出", async () => {
+  const { area, store } = await createStore({ count: 1 });
+  area.writeError = new Error("磁盘已满");
+  await assert.rejects(() => store.commitChecked({ count: 2 }), /磁盘已满/);
+  assert.equal(store.get("count"), 1);
+  assert.equal(area.data.count, 1);
+});

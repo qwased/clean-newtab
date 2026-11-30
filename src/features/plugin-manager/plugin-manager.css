@@ -1,0 +1,498 @@
+/* 自定义插件：管理器、源码编辑器、设置与唯一页面槽位。由 styles/index.css 导入 features 层。 */
+
+.dialog--plugins,
+.dialog--plugin-editor {
+  width: min(880px, calc(100vw - 32px));
+}
+
+.dialog--plugin-settings {
+  width: min(520px, calc(100vw - 32px));
+}
+
+/* ---------- 管理器 ---------- */
+
+.plugin-manager__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+}
+
+.plugin-manager__global {
+  min-width: 0;
+  min-height: 36px;
+}
+
+.plugin-manager__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.plugin-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.plugin-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+}
+
+.plugin-row__main {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.plugin-row__badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-md);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.plugin-row__info {
+  flex: 1;
+  min-width: 0;
+}
+
+.plugin-row__title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: center;
+  min-width: 0;
+}
+
+.plugin-row__name {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plugin-row__version,
+.plugin-row__status {
+  flex: none;
+}
+
+.plugin-row__status--running {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.plugin-row__status--pending {
+  color: var(--text);
+}
+
+.plugin-row__status--error {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.plugin-row__id,
+.plugin-row__description {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plugin-row__description {
+  margin-top: 4px;
+}
+
+.plugin-row__controls {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.plugin-row__enable {
+  flex: none;
+  min-height: 36px;
+}
+
+.plugin-row__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.plugin-row__error {
+  grid-column: 1 / -1;
+  min-width: 0;
+  padding: 8px;
+  border-radius: var(--radius-sm);
+  font-size: 12.5px;
+  color: var(--danger);
+  background: var(--danger-soft);
+  overflow-wrap: anywhere;
+}
+
+.plugin-manager__empty {
+  padding: 32px 16px;
+  border-radius: var(--radius-lg);
+  text-align: center;
+  background: var(--surface-sunken);
+}
+
+.plugin-manager__empty .hint {
+  margin-top: 8px;
+}
+
+/* ---------- 导入复核与源码编辑器 ---------- */
+
+.plugin-editor,
+.plugin-editor .section,
+.plugin-editor .field {
+  min-width: 0;
+}
+
+.plugin-review {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-sunken);
+}
+
+.plugin-review__meta,
+.plugin-review__permissions,
+.plugin-review__hosts,
+.plugin-review__diff {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.plugin-review__meta {
+  font-weight: 500;
+}
+
+.plugin-review__permissions,
+.plugin-review__hosts {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.plugin-review__hosts {
+  display: grid;
+  gap: 4px;
+}
+
+.plugin-review__diff {
+  padding: 8px;
+  border-radius: var(--radius-sm);
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.plugin-editor__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  min-width: 0;
+}
+
+.plugin-editor__permissions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.plugin-check {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 36px;
+  cursor: pointer;
+}
+
+.plugin-check input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.plugin-editor__size {
+  max-width: 240px;
+}
+
+.plugin-editor__textarea {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: auto;
+  min-height: 72px;
+  padding: 8px 12px;
+  font-family: inherit;
+  line-height: 1.5;
+  color: inherit;
+  resize: vertical;
+}
+
+.plugin-editor__code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre;
+  overflow: auto;
+  tab-size: 2;
+}
+
+.plugin-editor__settings {
+  min-height: 144px;
+}
+
+.plugin-editor__source {
+  min-height: 320px;
+}
+
+.plugin-editor__style {
+  min-height: 200px;
+}
+
+.plugin-editor__actions {
+  flex-wrap: wrap;
+}
+
+/* ---------- 手动预览 ---------- */
+
+.plugin-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.plugin-preview__header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+}
+
+.plugin-preview__header .hint {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.plugin-preview__mount {
+  min-width: 0;
+  min-height: 120px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-solid);
+}
+
+.plugin-preview__mount:empty {
+  min-height: 72px;
+}
+
+/* ---------- 卸载与声明式设置 ---------- */
+
+.plugin-uninstall__data {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  cursor: pointer;
+}
+
+.plugin-uninstall__data input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  accent-color: var(--danger);
+}
+
+.plugin-settings,
+.plugin-settings__fields {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.plugin-settings__fields {
+  gap: 16px;
+}
+
+.plugin-setting {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.plugin-setting:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.plugin-setting--boolean {
+  padding: 12px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+}
+
+.plugin-setting .input,
+.plugin-setting .select {
+  min-width: 0;
+}
+
+/* ---------- 主页面唯一插件槽位 ---------- */
+
+.plugin-widgets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  width: min(720px, 100%);
+  min-width: 0;
+  margin: 0 auto;
+}
+
+.plugin-widget {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-solid);
+  box-shadow: var(--shadow-sm);
+}
+
+.plugin-widget--full {
+  grid-column: 1 / -1;
+}
+
+.plugin-widget__frame {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+}
+
+/* ---------- 窄屏与触屏 ---------- */
+
+@media (max-width: 720px) {
+  .plugin-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .plugin-row__controls {
+    justify-content: space-between;
+  }
+}
+
+@media (max-width: 640px) {
+  .plugin-editor__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .plugin-editor__size {
+    max-width: none;
+  }
+
+  .plugin-widgets {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .plugin-widget--full {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 480px) {
+  .dialog--plugins .dialog__header,
+  .dialog--plugin-editor .dialog__header {
+    padding-right: 12px;
+    padding-left: 16px;
+  }
+
+  .dialog--plugins .dialog__body,
+  .dialog--plugin-editor .dialog__body {
+    padding: 4px 16px 16px;
+  }
+
+  .plugin-manager__global,
+  .plugin-manager__actions {
+    width: 100%;
+  }
+
+  .plugin-manager__actions .btn {
+    flex: 1 1 120px;
+  }
+
+  .plugin-row__controls {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+
+  .plugin-row__buttons {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .plugin-editor__actions .btn {
+    flex: 1 1 104px;
+  }
+
+  .plugin-editor__source {
+    min-height: 240px;
+  }
+}
+
+@media (pointer: coarse) {
+  .plugin-row .icon-btn {
+    min-width: 44px;
+    height: 44px;
+  }
+
+  .plugin-row__enable,
+  .plugin-manager__global,
+  .plugin-check {
+    min-height: 44px;
+  }
+}

@@ -7,7 +7,9 @@
   "scripts": {
     "test": "node --test \"tests/unit/*.test.js\"",
     "test:e2e": "node tests/e2e/smoke.mjs",
+    "test:e2e:plugins": "node tests/e2e/plugin-smoke.mjs",
     "preview": "node tests/e2e/preview.mjs",
+    "plugin:pack": "node scripts/plugin-pack.mjs",
     "package": "node scripts/package.mjs"
   }
 }

@@ -15,6 +15,10 @@ import { AppearanceService } from "./features/appearance/appearance-service.js";
 import { BackupDialog } from "./features/backup/backup-dialog.js";
 import { BackupService } from "./features/backup/backup-service.js";
 import { Clock } from "./features/clock/clock.js";
+import { PluginFiles } from "./features/plugin-manager/plugin-files.js";
+import { PluginManagerDialog } from "./features/plugin-manager/plugin-manager-dialog.js";
+import { PluginService } from "./features/plugin-manager/plugin-service.js";
+import { PluginHost } from "./features/plugin-manager/runtime/plugin-host.js";
 import { EngineManagerDialog } from "./features/search/engine-manager-dialog.js";
 import { EngineService } from "./features/search/engine-service.js";
 import { SearchBar } from "./features/search/search-bar.js";
@@ -40,10 +44,13 @@ const engines = new EngineService(store, createSessionArea());
 const icons = new IconService(store);
 const shortcuts = new ShortcutService(store);
 const wallpaper = new WallpaperService(store);
+const pluginFiles = new PluginFiles();
+const plugins = new PluginService(store, pluginFiles);
 const backup = new BackupService([appearance, engines, shortcuts, wallpaper]);
 
 await store.load();
 appearance.init();
+plugins.init();
 await engines.init();
 
 // 2. 视图
@@ -72,10 +79,37 @@ const wallpaperDialog = new WallpaperDialog({ wallpaper, toast });
 const backupDialog = new BackupDialog({ backup, toast });
 const appearancePopover = new AppearancePopover({ appearance, anchor: toolbar.appearanceBtn });
 
+const pluginEnvironment = () => ({
+  theme: appearance.theme,
+  opacity: appearance.opacity,
+  hasWallpaper: document.documentElement.hasAttribute("data-wallpaper")
+});
+const onPluginEnvironmentChange = (listener) => {
+  const emit = () => listener(pluginEnvironment());
+  const offAppearance = appearance.on("change", emit);
+  const observer = new MutationObserver(emit);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-wallpaper"] });
+  return () => {
+    offAppearance();
+    observer.disconnect();
+  };
+};
+const pluginHost = new PluginHost({
+  service: plugins,
+  slotRoot: $("#plugin-widgets"),
+  environment: pluginEnvironment,
+  onEnvironmentChange: onPluginEnvironmentChange,
+  notify: (message) => toast.show(message)
+});
+const pluginManager = new PluginManagerDialog({ plugins, pluginHost, toast });
+
 toolbar.wallpaperBtn.addEventListener("click", () => wallpaperDialog.open());
 toolbar.backupBtn.addEventListener("click", () => backupDialog.open());
+toolbar.pluginsBtn.addEventListener("click", () => pluginManager.open());
 toolbar.appearanceBtn.addEventListener("click", () => appearancePopover.toggle());
 
 // 3. 首屏已就绪。恢复壁纸要读本地文件，放到最后且不阻塞
 document.documentElement.dataset.ready = "";
 wallpaper.init();
+pluginHost.init();
+window.addEventListener("pagehide", () => { void pluginHost.dispose(); }, { once: true });

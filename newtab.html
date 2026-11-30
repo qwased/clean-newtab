@@ -31,6 +31,10 @@
       <button type="button" class="icon-btn" data-ref="backupBtn" title="备份与恢复" aria-label="备份与恢复">
         <i data-icon="archive"></i>
       </button>
+      <button type="button" class="icon-btn" data-ref="pluginsBtn" title="自定义插件" aria-label="自定义插件"
+              aria-haspopup="dialog">
+        <i data-icon="puzzle"></i>
+      </button>
       <button type="button" class="icon-btn" data-ref="appearanceBtn" title="外观" aria-label="外观"
               aria-haspopup="dialog" aria-expanded="false">
         <i data-icon="contrast"></i>
@@ -73,6 +77,10 @@
 
     <!-- 快捷方式网格（features/shortcuts/shortcut-grid.js） -->
     <section class="shortcuts" id="shortcuts" aria-label="快捷方式"></section>
+
+    <!-- 自定义插件唯一内容槽位（features/plugin-manager/runtime/plugin-host.js） -->
+    <section class="plugin-widgets" id="plugin-widgets" data-plugin-slot="main.afterShortcuts"
+             aria-label="自定义插件" hidden></section>
   </main>
 </body>
 </html>

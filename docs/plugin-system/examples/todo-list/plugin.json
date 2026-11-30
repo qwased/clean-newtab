@@ -1,0 +1,17 @@
+{
+  "id": "local.example.todo-list",
+  "name": "今日待办",
+  "version": "1.0.0",
+  "description": "轻量本机待办清单，支持添加、勾选完成、清理已完成与滚动夹取。",
+  "author": "Clean Newtab Examples",
+  "apiVersion": 1,
+  "permissions": ["storage"],
+  "hosts": [],
+  "contributes": {
+    "widget": {
+      "slot": "main.afterShortcuts",
+      "size": "half"
+    }
+  },
+  "settings": []
+}

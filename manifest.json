@@ -18,5 +18,11 @@
   ],
   "host_permissions": [
     "*://*/*"
-  ]
+  ],
+  "sandbox": {
+    "pages": ["src/features/plugin-manager/runtime/sandbox.html"]
+  },
+  "content_security_policy": {
+    "sandbox": "sandbox allow-scripts; script-src 'self' 'unsafe-eval'; object-src 'none'; base-uri 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'none'; connect-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'"
+  }
 }

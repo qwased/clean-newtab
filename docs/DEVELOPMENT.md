@@ -53,14 +53,17 @@ npm test
 | `tests/unit/icon-model.test.js` | 图标缓存清洗、合并、淘汰、MIME 嗅探 |
 | `tests/unit/wallpaper-model.test.js` | 索引解析、年份筛选、随机挑选、设置清洗 |
 | `tests/unit/backup-service.test.js` | 导出汇总、导入校验、参与者调度 |
+| `tests/unit/plugin-model.test.js` / `plugin-protocol.test.js` | 插件包、权限、设置、配额、JSON 安全与消息边界 |
+| `tests/unit/plugin-service.test.js` / `plugin-broker.test.js` | 安装更新卸载、数据同步、能力授权、网络与限频 |
 
 `tests/unit/helpers.js` 里有测试用的替身：`FakeArea`（内存里的假存储区，可模拟「其它标签页写入」）。
 
 ### 端到端冒烟测试
 
 ```bash
-npm run test:e2e                 # 无头运行
-E2E_HEADED=1 npm run test:e2e    # 有界面运行，方便观察
+npm run test:e2e                 # 无头运行原有功能回归
+npm run test:e2e:plugins         # 无头运行自定义插件完整流程
+E2E_HEADED=1 npm run test:e2e    # 有界面运行原有功能，方便观察
 ```
 
 需要本机装有 Playwright 及其 Chromium。脚本按常见位置自动查找，找不到时用环境变量指定：
@@ -77,6 +80,7 @@ E2E_HEADED=1 npm run test:e2e    # 有界面运行，方便观察
 | `tests/e2e/launch.mjs` | 找到 Playwright、用临时配置启动 Chromium 并加载本扩展、查出扩展 ID |
 | `tests/e2e/network-stub.mjs` | 假网络：壁纸索引、壁纸图片、站点图标、网页标题都在本地应答，测试不依赖外网 |
 | `tests/e2e/smoke.mjs` | 冒烟测试（26 步，共用一个页面按顺序执行） |
+| `tests/e2e/plugin-smoke.mjs` | 自定义插件：预览、安装、沙箱隔离、存储、设置、热更新、导出、跨页同步、错误与卸载 |
 | `tests/e2e/preview.mjs` | 用真实网络打开扩展供人工检查：`npm run preview`；加 `-- --shots` 只截图、`-- --dark` 深色 |
 
 冒烟测试覆盖：首屏、图标缓存、引擎切换与管理、搜索与网址直达、快捷方式的添加 / 编辑 / 删除 / 撤销 / 拖拽排序、
@@ -123,6 +127,17 @@ E2E_HEADED=1 npm run test:e2e    # 有界面运行，方便观察
 - 深浅色差异只能通过令牌表达；组件样式里不应出现 `[data-theme=...]` 选择器
 
 ## 5. 常见任务
+
+### 编写一个自定义插件
+
+- 在右上角「自定义插件 → 新建插件」中编辑清单、JavaScript 和 CSS；点击「预览」才会执行草稿。
+- 或使用外部编辑器维护 `plugin.json`、`plugin.js`、`style.css`，再运行：
+  ```bash
+  npm run plugin:pack -- path/to/quick-note
+  ```
+  把生成的 `.cnp.json` 导入管理器。输出文件已存在时脚本会停止，不会静默覆盖。
+- API、设置字段和完整示例见 [plugin-system/DEVELOPMENT.md](plugin-system/DEVELOPMENT.md)，视觉要求见 [plugin-system/STYLE_GUIDE.md](plugin-system/STYLE_GUIDE.md)。
+- 普通配置备份不包含插件源码；请在管理器中单独导出插件包。
 
 ### 加一个内置搜索引擎
 

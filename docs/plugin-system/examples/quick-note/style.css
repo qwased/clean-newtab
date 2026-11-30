@@ -1,0 +1,41 @@
+.quick-note {
+  display: grid;
+  gap: 12px;
+}
+
+.quick-note--compact {
+  gap: 8px;
+}
+
+.quick-note__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.quick-note__title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.quick-note__input {
+  min-height: 76px;
+  height: auto;
+  padding-block: 10px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.quick-note--subtle .quick-note__input {
+  background: var(--surface-sunken);
+  border-color: var(--line);
+}
+
+.quick-note__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}

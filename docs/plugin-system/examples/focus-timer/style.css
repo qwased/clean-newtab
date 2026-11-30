@@ -1,0 +1,30 @@
+.focus-card {
+  display: grid;
+  gap: 12px;
+}
+
+.focus-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.focus-card__title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.focus-card__time {
+  font-size: 32px;
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.focus-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

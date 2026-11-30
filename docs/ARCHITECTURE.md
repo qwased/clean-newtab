@@ -142,6 +142,11 @@
 | | `wallpaper-dialog.js` | 壁纸浏览弹窗 |
 | `backup/` | `backup-service.js` | 汇总各功能的数据做导出 / 导入 / 重置 |
 | | `backup-dialog.js` | 备份弹窗 |
+| `plugin-manager/` | `plugin-model.js` | 插件包、清单、设置、授权、数据与大小的纯校验规则 |
+| | `plugin-files.js` | OPFS 暂存、内容哈希、版本读取与孤儿清理 |
+| | `plugin-service.js` | 注册、安装、更新、启停目标、卸载、设置和私有数据 |
+| | `plugin-manager-dialog.js` / `plugin-editor-dialog.js` | 第一方管理器、导入复核、编辑器、设置与卸载确认 |
+| | `runtime/` | 沙箱实例、RPC 能力代理、槽位与热插拔协调；详见插件专项文档 |
 
 ## 5. Store：状态仓库
 
@@ -168,6 +173,9 @@ await store.reload("wallpaperRandom");// 绕过内存重新读盘（跨标签页
 
 `readRaw / writeRaw`：读写不进内存、不参与同步的大块数据（壁纸索引缓存），按需懒加载。
 
+`commitChecked(patch)`：先清洗并等待真实落盘，成功后才更新内存；失败会抛出并保留原值。
+用于插件安装、更新、卸载等不能虚假报告成功的确认型操作。普通设置仍使用立即更新内存的 `set/patch`。
+
 **键的归属**：一个键只能被一个服务 `define`，重复声明会直接抛错。
 全部键见 [DATA.md](DATA.md)。
 
@@ -181,9 +189,10 @@ newtab.html
       1. 替换图标占位符，启动时钟      不依赖任何配置，最先显示
       2. 创建 Store 与全部服务         各服务在构造函数里 define 存储键
       3. await store.load()              一次读入全部配置
-      4. appearance.init()、engines.init() 外观立即生效；引擎解析启动选择
+      4. appearance.init()、plugins.init()、engines.init() 外观生效；初始化插件镜像并清理旧文件；解析启动引擎
       5. 创建 Toast、右键菜单与各视图并接线，给 <html> 加 data-ready（首屏淡入）
       6. wallpaper.init()                异步恢复壁纸、启动轮换检查（不阻塞首屏）
+       7. pluginHost.init()               空闲时恢复已启用插件（不阻塞首屏）
 ```
 
 步骤 2 必须在步骤 3 之前：`load()` 只读取已声明的键。
@@ -198,6 +207,10 @@ newtab.html
 | `ShortcutService` | `change` | `{ external }` | 列表变了；`external` 表示来自其它标签页或导入 |
 | `WallpaperService` | `change` | — | 当前壁纸变了（含清除） |
 | | `settings` | — | 随机 / 轮换设置变了 |
+| `PluginService` | `change` | `{ external }` | 注册、启用目标、授权或全局暂停变化 |
+| | `settings` | `{ id, settings, external }` | 某插件设置变化 |
+| | `data` | `{ id, key, value, external }` | 某插件私有数据变化；运行实例据此收到事件 |
+| `PluginHost` | `status` | `{ id, status, error }` | 当前页运行状态变化，不写入存储 |
 
 ## 8. 备份：参与者模式
 
@@ -238,3 +251,9 @@ const backup = new BackupService([appearance, engines, shortcuts, wallpaper]);
 - 抓取标题用 `DOMParser`（不执行脚本、不加载子资源），并限制读取体积。
 - 抓取图标限制体积、嗅探文件头、实际解码一次后才缓存。
 - 所有 `fetch` 都带 `credentials: "omit"` 与超时。
+- 普通扩展页不执行自定义源码；每插件使用一个 manifest sandbox iframe，固定运行器在沙箱内编译代码。
+- 沙箱不带 `allow-same-origin`，无 `chrome.*`、父页 DOM 和直接网络；宿主仅按授权代理私有存储、导航、提示与网络。
+- 插件 RPC 校验 `event.source`、协议版本、插件/实例 ID、会话令牌、载荷和频率；停用后旧实例请求全部失效。
+- 自定义源码只在 OPFS 中保存，安装与更新先回读校验再提交注册表；普通备份不包含可执行插件代码。
+
+插件专项设计与开发规范见 [plugin-system/README.md](plugin-system/README.md)。
