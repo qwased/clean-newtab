@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "清简新标签页",
   "description": "纯本地运行的简洁新标签页：多引擎搜索、可整理的快捷方式、必应每日壁纸与配置备份，无第三方追踪。",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "minimum_chrome_version": "123",
   "icons": {
     "16": "icons/icon-16.png",

@@ -1,6 +1,6 @@
 {
   "name": "clean-newtab",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "description": "清简新标签页（Chrome / Edge 扩展）。扩展本身零依赖、无需构建；本文件只用于运行测试。",
   "type": "module",
