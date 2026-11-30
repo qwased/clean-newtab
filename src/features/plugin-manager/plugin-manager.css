@@ -393,17 +393,43 @@
   margin: 0 auto;
 }
 
+/* 所有启用插件都已设为自由定位时，脱离流式网格占位但不隐藏子树 */
+.plugin-widgets[data-all-free="true"] {
+  display: contents;
+}
+
 .plugin-widget {
   min-width: 0;
-  overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--surface-solid);
   box-shadow: var(--shadow-sm);
 }
 
+.plugin-widget:not([data-layout-mode="free"]) {
+  position: relative;
+}
+
+.plugin-widget__body {
+  min-width: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
 .plugin-widget--full {
   grid-column: 1 / -1;
+}
+
+.plugin-widget--half[data-layout-mode="free"] {
+  --plugin-base-width: 352px;
+}
+
+.plugin-widget--full[data-layout-mode="free"] {
+  --plugin-base-width: 720px;
+}
+
+.plugin-widget[data-layout-mode="free"] {
+  width: min(var(--plugin-custom-width, var(--plugin-base-width, 352px)), calc(100vw - 32px));
 }
 
 .plugin-widget__frame {
@@ -412,6 +438,11 @@
   min-width: 0;
   border: 0;
   background: transparent;
+}
+
+/* 整理模式下屏蔽 iframe 指针事件，避免自由拖拽时被沙箱吞掉 pointermove/pointerup */
+html.is-editing .plugin-widget__frame {
+  pointer-events: none;
 }
 
 /* ---------- 窄屏与触屏 ---------- */
@@ -441,6 +472,16 @@
 
   .plugin-widget--full {
     grid-column: auto;
+  }
+}
+
+@media (width < 560px) {
+  .plugin-widgets[data-all-free="true"] {
+    display: grid;
+  }
+
+  .plugin-widget[data-layout-mode="free"] {
+    width: 100%;
   }
 }
 

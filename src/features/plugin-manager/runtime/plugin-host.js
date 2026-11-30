@@ -27,7 +27,9 @@ export class PluginHost extends Emitter {
   constructor({ service, slotRoot, environment, onEnvironmentChange, notify }) {
     super();
     this.#service = service;
-    this.#slots = new SlotRegistry(slotRoot);
+    this.#slots = new SlotRegistry(slotRoot, {
+      onChange: (widgets) => this.emit("widgetschange", widgets)
+    });
     this.#environment = environment;
     this.#notify = notify;
     this.#off.push(
@@ -52,6 +54,21 @@ export class PluginHost extends Emitter {
     } else {
       this.#idleHandle = setTimeout(start, 80);
     }
+  }
+
+  /** 获取当前已挂载的插件外层卡片列表 */
+  getWidgetElements() {
+    return this.#slots.getWidgetElements();
+  }
+
+  /** 同步插件槽位容器状态（全部插件为 free 时设置 data-all-free） */
+  syncContainerState() {
+    this.#slots.syncContainerState();
+  }
+
+  /** 订阅已挂载插件卡片的挂载/卸载变化，返回取消函数 */
+  onWidgetsChange(listener) {
+    return this.on("widgetschange", listener);
   }
 
   statusFor(id) {

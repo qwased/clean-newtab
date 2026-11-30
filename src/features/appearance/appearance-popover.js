@@ -9,15 +9,21 @@ const THEME_ICONS = { auto: "monitor", light: "sun", dark: "moon" };
 export class AppearancePopover {
   #appearance;
   #anchor;
+  #onOpenLayout;
   #el;
   #refs;
 
   /**
-   * @param {{ appearance: import("./appearance-service.js").AppearanceService, anchor: HTMLElement }} deps
+   * @param {{
+   *   appearance: import("./appearance-service.js").AppearanceService,
+   *   anchor: HTMLElement,
+   *   onOpenLayout?: (() => void) | null
+   * }} deps
    */
-  constructor({ appearance, anchor }) {
+  constructor({ appearance, anchor, onOpenLayout = null }) {
     this.#appearance = appearance;
     this.#anchor = anchor;
+    this.#onOpenLayout = onOpenLayout;
     this.#el = this.#build();
     this.#refs = collectRefs(this.#el);
     this.#bind();
@@ -49,7 +55,10 @@ export class AppearancePopover {
         <input type="range" class="range" id="appearance-opacity" data-ref="range"
                min="${OPACITY_MIN}" max="${OPACITY_MAX}" step="1">
         <p class="hint">调节搜索栏、按钮与图标底的通透程度，配合壁纸使用效果最佳。</p>
-      </div>`;
+      </div>
+      <button type="button" class="btn btn--outline btn--sm" data-ref="layoutBtn">
+        <i data-icon="layout" data-size="15"></i><span>模块与布局设置…</span>
+      </button>`;
     hydrateIcons(el);
     document.body.append(el);
     return el;
@@ -62,6 +71,10 @@ export class AppearancePopover {
     });
     this.#refs.range.addEventListener("input", () => this.#appearance.previewOpacity(this.#refs.range.value));
     this.#refs.range.addEventListener("change", () => this.#appearance.setOpacity(this.#refs.range.value));
+    this.#refs.layoutBtn.addEventListener("click", () => {
+      this.#setOpen(false);
+      this.#onOpenLayout?.();
+    });
 
     registerDismissable({
       isOpen: () => !this.#el.hidden,

@@ -1,0 +1,313 @@
+/* 布局编辑模式与设置弹窗。由 styles/index.css 导入 features 层。 */
+
+@layer features {
+  /* ---------- 统一编辑模式外壳与抓手条 ---------- */
+
+  html.is-editing [data-layout-id]:not([data-layout-mode="free"]) {
+    position: relative;
+  }
+
+  .layout-frame {
+    border-radius: var(--radius-lg);
+    outline: 1.5px dashed var(--accent);
+    outline-offset: 6px;
+  }
+
+  .layout-frame.is-layout-dragging {
+    z-index: 9;
+    box-shadow: var(--shadow-lg);
+    outline-style: solid;
+  }
+
+  html.is-dragging [data-layout-id],
+  html.is-dragging [data-layout-mode="free"] {
+    transition: none !important;
+  }
+
+  .layout-handle {
+    position: absolute;
+    bottom: calc(100% + 4px);
+    left: 0;
+    z-index: 6;
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+    max-width: 100%;
+    height: 26px;
+    padding: 0 4px 0 8px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-full);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text);
+    white-space: nowrap;
+    background: var(--surface-solid);
+    box-shadow: var(--shadow-sm);
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    transition: border-color var(--fast) var(--ease), box-shadow var(--fast) var(--ease);
+  }
+
+  .layout-handle:hover,
+  .layout-frame.is-layout-dragging .layout-handle {
+    border-color: var(--accent);
+    box-shadow: var(--shadow-md);
+  }
+
+  html.is-dragging .layout-handle {
+    cursor: grabbing;
+  }
+
+  .layout-handle__grip {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    color: var(--text-muted);
+  }
+
+  .layout-handle__label {
+    min-width: 0;
+    max-width: 140px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .layout-handle__btn {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: var(--radius-full);
+    color: var(--text-muted);
+    transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease);
+  }
+
+  .layout-handle__btn:hover {
+    color: var(--text);
+    background: var(--hover);
+  }
+
+  .layout-handle__btn--reset:hover {
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  /* 居中磁吸参考线 */
+  .layout-guide {
+    position: fixed;
+    z-index: 9;
+    pointer-events: none;
+    background: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent-soft);
+    opacity: 0.75;
+  }
+
+  .layout-guide--x {
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 1px;
+    transform: translateX(-0.5px);
+  }
+
+  .layout-guide--y {
+    top: 50%;
+    right: 0;
+    left: 0;
+    height: 1px;
+    transform: translateY(-0.5px);
+  }
+
+  @media (width < 560px) {
+    .layout-handle {
+      cursor: default;
+    }
+  }
+
+  @media (pointer: coarse) {
+    .layout-handle {
+      height: 32px;
+      padding: 0 6px 0 10px;
+    }
+
+    .layout-handle__btn {
+      width: 26px;
+      height: 26px;
+    }
+  }
+  /* ---------- 模块与布局设置弹窗（layout-dialog.js） ---------- */
+
+  .dialog--layout {
+    width: min(640px, calc(100vw - 32px));
+  }
+
+  .layout-sections {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .layout-card {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--surface-sunken);
+    transition: border-color var(--normal) var(--ease), box-shadow var(--normal) var(--ease);
+  }
+
+  .layout-card.is-focused {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  .layout-card__header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .layout-card__title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .layout-card__header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .layout-card__body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    transition: opacity var(--fast) var(--ease);
+  }
+
+  .layout-card__body.is-disabled {
+    opacity: 0.48;
+    pointer-events: none;
+  }
+
+  .layout-row {
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr);
+    gap: 8px 12px;
+    align-items: center;
+  }
+
+  .layout-row__label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+  }
+
+  .layout-slider {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    min-width: 0;
+  }
+
+  .layout-slider .range {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .layout-slider__value {
+    flex: none;
+    min-width: 44px;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted);
+    text-align: right;
+  }
+
+  .layout-presets {
+    display: inline-flex;
+    flex: none;
+    gap: 4px;
+  }
+
+  .layout-presets .btn.is-active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .layout-toggles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 20px;
+    align-items: center;
+  }
+
+  .layout-plugins {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .layout-plugin-row {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--surface-solid);
+  }
+
+  .layout-plugin-row__info {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .layout-plugin-row__name {
+    overflow: hidden;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .layout-plugin-row__meta {
+    overflow: hidden;
+    font-size: 12px;
+    color: var(--text-muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  @media (width < 520px) {
+    .layout-row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .layout-plugin-row {
+      flex-wrap: wrap;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .layout-handle,
+    .layout-handle__btn,
+    .layout-card,
+    .layout-card__body {
+      transition: none;
+    }
+  }
+}
