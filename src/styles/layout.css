@@ -172,7 +172,7 @@
   }
 
   [data-layout-mode="free"] {
-    position: static;
+    position: relative;
     top: auto;
     left: auto;
     z-index: auto;

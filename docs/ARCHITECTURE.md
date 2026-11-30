@@ -20,8 +20,8 @@
 │ main.js  组合根：唯一知道「有哪些功能」的地方               │
 ├──────────────────────────────────────────────────────────┤
 │ features/  功能模块                                       │
-│   appearance  backup  clock  search  shortcuts            │
-│   site-icons  wallpaper                                   │
+│   appearance  backup  clock  layout  plugin-manager       │
+│   search  shortcuts  site-icons  wallpaper                │
 ├───────────────────────────┬──────────────────────────────┤
 │ ui/  通用界面组件           │ core/  基础设施               │
 │   Dialog Toast ContextMenu │   Emitter  Store  storage    │
@@ -115,9 +115,14 @@
 
 | 目录 | 文件 | 职责 |
 |---|---|---|
-| `clock/` | `clock.js` | 时钟与日期，对齐到整分钟刷新 |
+| `clock/` | `clock.js` | 时钟与日期，对齐整分钟/整秒刷新，支持样式尺寸配置与 `dispose()` 卸载 |
 | `appearance/` | `appearance-service.js` | 主题、界面不透明度；把结果写到 `<html data-theme>` 与 `--glass` |
-| | `appearance-popover.js` | 外观面板（主题三选一、不透明度滑杆） |
+| | `appearance-popover.js` | 外观面板（主题三选一、不透明度滑杆、打开模块与布局设置入口） |
+| `layout/` | `layout-model.js` | 布局状态规则：内置模块开关/尺寸/样式/位置与插件定位的默认值与清洗 |
+| | `layout-service.js` | 布局服务：持久化 `layout` 键、同步首帧隐藏提示 `hiddenModules`、参与备份 |
+| | `layout-editor.js` | 统一编辑模式：接管 `editBtn`、内置模块与插件自由拖拽、磁吸与 `ShortcutGrid` 编辑态 |
+| | `layout-dialog.js` | 「模块与布局设置」弹窗（按需动态加载）：模块开关、尺寸/样式配置与位置归位 |
+| | `layout.css` | 编辑模式外壳、抓手条 `.layout-handle`、磁吸参考线与布局弹窗样式 |
 | `search/` | `builtin-engines.js` | 内置搜索引擎定义 |
 | | `engine-model.js` | 引擎数据规则：清洗、排序、校验、拼搜索地址、挑选启动引擎 |
 | | `engine-service.js` | 引擎列表 / 当前引擎 / 默认引擎 |
@@ -183,16 +188,20 @@ await store.reload("wallpaperRandom");// 绕过内存重新读盘（跨标签页
 
 ```
 newtab.html
- ├─ <script src="src/boot.js">        同步：从 localStorage 读外观提示，首帧前套用主题
+ ├─ <script src="src/boot.js">        同步：从 localStorage 读外观与 hiddenModules 提示，首帧前套用主题与隐藏属性
  ├─ <link  href="src/styles/index.css">
  └─ <script type="module" src="src/main.js">
-      1. 替换图标占位符，启动时钟      不依赖任何配置，最先显示
-      2. 创建 Store 与全部服务         各服务在构造函数里 define 存储键
+      1. 替换静态图标占位符
+      2. 创建 Store 与全部服务         各服务在构造函数里 define 存储键（含 LayoutService、BackupService）
       3. await store.load()              一次读入全部配置
-      4. appearance.init()、plugins.init()、engines.init() 外观生效；初始化插件镜像并清理旧文件；解析启动引擎
-      5. 创建 Toast、右键菜单与各视图并接线，给 <html> 加 data-ready（首屏淡入）
-      6. wallpaper.init()                异步恢复壁纸、启动轮换检查（不阻塞首屏）
-       7. pluginHost.init()               空闲时恢复已启用插件（不阻塞首屏）
+      4. appearance.init()、layout.init()、plugins.init()、engines.init()
+                                         外观生效；同步 hiddenModules 首帧提示；初始化插件镜像；解析启动引擎
+      5. 创建 Toast、右键菜单、固定弹窗、PluginHost 与 LayoutEditor
+      6. 按 layout.isModuleEnabled(...) 动态 import() 并挂载已启用的内置模块视图（未启用则保持隐藏、不加载 JS 也不请求图标）
+         同时订阅 layout.on("change")，支持运行时动态挂载、applyConfig 与 dispose() 卸载
+      7. 给 <html> 加 data-ready（已启用首屏视图就绪即淡入，不被未启用模块阻塞）
+      8. wallpaper.init()                异步恢复壁纸、启动轮换检查（不阻塞首屏）
+      9. pluginHost.init()               空闲时恢复已启用插件，并通知 LayoutEditor 同步位置与把手（不阻塞首屏）
 ```
 
 步骤 2 必须在步骤 3 之前：`load()` 只读取已声明的键。
@@ -202,6 +211,7 @@ newtab.html
 | 服务 | 事件 | 载荷 | 含义 |
 |---|---|---|---|
 | `AppearanceService` | `change` | `{ theme, opacity }` | 主题或不透明度变了 |
+| `LayoutService` | `change` | `{ state, external }` | 模块开关、尺寸、样式或位置（含插件定位）变了 |
 | `EngineService` | `change` | — | 引擎列表 / 当前引擎 / 默认引擎变了 |
 | `IconService` | `change` | `origin \| null` | 某站点图标变了；`null` 表示整体变化 |
 | `ShortcutService` | `change` | `{ external }` | 列表变了；`external` 表示来自其它标签页或导入 |
@@ -211,13 +221,14 @@ newtab.html
 | | `settings` | `{ id, settings, external }` | 某插件设置变化 |
 | | `data` | `{ id, key, value, external }` | 某插件私有数据变化；运行实例据此收到事件 |
 | `PluginHost` | `status` | `{ id, status, error }` | 当前页运行状态变化，不写入存储 |
+| | `widgetschange` | `HTMLElement[]` | 已挂载插件卡片增减时通知 `LayoutEditor` 刷新 |
 
 ## 8. 备份：参与者模式
 
 `BackupService` 不认识任何具体功能。`main.js` 把要参与备份的服务交给它：
 
 ```js
-const backup = new BackupService([appearance, engines, shortcuts, wallpaper]);
+const backup = new BackupService([appearance, engines, shortcuts, wallpaper, layout]);
 ```
 
 每个参与者实现：

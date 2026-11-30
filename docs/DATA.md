@@ -15,6 +15,7 @@
 | `enginePrefs` | `EngineService` | `EnginePrefs` | `{ order: [], removed: [] }` | 引擎顺序与被删除的内置引擎 |
 | `theme` | `AppearanceService` | `"auto" \| "light" \| "dark"` | `"auto"` | 主题 |
 | `glassOpacity` | `AppearanceService` | `number` | `70` | 界面不透明度百分比，20–80 |
+| `layout` | `LayoutService` | `LayoutState` | 见下 | 内置模块开关/尺寸/样式/位置与插件自由定位 |
 | `wallpaper` | `WallpaperService` | `WallpaperRecord \| null` | `null` | 当前壁纸的元数据 |
 | `wallpaperRandom` | `WallpaperService` | `WallpaperRandom` | 见下 | 随机范围与自动轮换设置 |
 | `iconCache` | `IconService` | `{ [origin]: IconEntry }` | `{}` | 站点图标缓存 |
@@ -66,6 +67,42 @@ type IconEntry =
 type WallpaperIndexEntry = {
   id: string; date: string; title: string; year: string; month: string;
 };
+
+type PositionConfig = {
+  mode: "flow" | "free";
+  xPct: number; // -48 ~ 48（相对视口中心水平偏移 vw 百分比，保留 2 位小数）
+  yPct: number; // -45 ~ 45（相对视口中心垂直偏移 vh 百分比，保留 2 位小数）
+};
+
+type LayoutState = {
+  version: 1;
+  modules: {
+    clock: {
+      enabled: boolean;
+      size: { scale: number }; // 50–150（%）
+      style: { showDate: boolean; showSeconds: boolean; surface: "none" | "glass" | "solid"; align: "center" | "left" | "right"; radius: "sm" | "md" | "lg" };
+      position: PositionConfig;
+    };
+    search: {
+      enabled: boolean;
+      size: { widthPct: number; height: number }; // widthPct: 40–150（%），height: 40–68（px）
+      style: { surface: "glass" | "solid"; radius: "sm" | "md" | "lg" | "full"; shadow: "none" | "sm" | "md"; border: boolean };
+      position: PositionConfig;
+    };
+    shortcuts: {
+      enabled: boolean;
+      size: { widthPct: number; tileSize: number }; // widthPct: 40–140（%），tileSize: 44–84（px）
+      style: { surface: "glass" | "solid"; radius: "sm" | "md" | "lg" | "full"; showNames: boolean; align: "center" | "start" };
+      position: PositionConfig;
+    };
+  };
+  plugins: {
+    [pluginId: string]: {
+      position: PositionConfig;
+      size?: { widthPct: number }; // 可选，40–140（%）
+    };
+  };
+};
 ```
 
 ### 清洗规则摘要
@@ -77,6 +114,7 @@ type WallpaperIndexEntry = {
 | `enginePrefs` | 只保留真实存在的 id；新出现的引擎补到 `order` 末尾；一个引擎都不剩时恢复全部内置 |
 | `defaultEngine` | 指向不存在的引擎时视为未指定 |
 | `glassOpacity` | 非数字回到 70；超出范围夹到 20–80；取整 |
+| `layout` | 各模块尺寸按白名单区间夹取并取整；枚举与布尔值非法时回退默认值；`position` 偏移夹到 `[-48, 48]` / `[-45, 45]`；`plugins` 仅保留合法插件 ID、防御原型污染键、最多 100 项 |
 | `wallpaper` | `file` 不匹配 `bing-YYYY-MM-DD.jpg` 时视为未设置 |
 | `wallpaperRandom` | 年份不是 4 位数字则置空；起止颠倒时自动交换 |
 | `iconCache` | 丢弃键不是 http(s) origin、data URL 非法或超长的条目；最多 120 条 |
@@ -117,7 +155,7 @@ type WallpaperIndexEntry = {
 
 | 键 | 类型 | 说明 |
 |---|---|---|
-| `newtab:appearance` | `{ theme: string, glass: number }` | 首屏提示。`chrome.storage` 是异步的，为了在首帧前就用上正确的主题，外观服务每次应用外观时抄一份到这里，`src/boot.js` 同步读取。它只是缓存，丢了也不影响功能 |
+| `newtab:appearance` | `{ theme: string, glass: number, hiddenModules?: string[] }` | 首屏提示。`chrome.storage` 是异步的，为了在首帧前就用上正确的主题和隐藏禁用模块，`AppearanceService` 写回 `theme` / `glass`，`LayoutService` 写回 `hiddenModules`（两者合并更新、互不覆盖），`src/boot.js` 同步读取并设置 `data-theme`、`--glass` 与 `data-hide-*`。它只是缓存，丢了也不影响功能 |
 
 直接用浏览器打开 `newtab.html` 调试时（没有 `chrome.storage`），持久存储退化为
 `localStorage`，键名加前缀 `newtab:`（例如 `newtab:shortcuts`）；会话存储退化为 `sessionStorage`。
@@ -173,7 +211,13 @@ type WallpaperIndexEntry = {
     { "id": "s1", "name": "GitHub", "url": "https://github.com" }
   ],
 
-  "wallpaperRandom": { "enabled": false, "startYear": "", "endYear": "", "lastChangedAt": 0 }
+  "wallpaperRandom": { "enabled": false, "startYear": "", "endYear": "", "lastChangedAt": 0 },
+
+  "layout": {
+    "version": 1,
+    "modules": { "...": "..." },
+    "plugins": {}
+  }
 }
 ```
 
@@ -184,6 +228,7 @@ type WallpaperIndexEntry = {
 | `searchEngine` `defaultEngine` `customEngines` `enginePrefs` | `EngineService` | 自定义引擎清空、顺序恢复默认、默认引擎取消 |
 | `shortcuts` | `ShortcutService` | **导入失败**（这是判断「是不是备份文件」的依据） |
 | `wallpaperRandom` | `WallpaperService` | 保持当前值 |
+| `layout` | `LayoutService` | 保持当前值（兼容不含 `layout` 的 v1 旧备份） |
 
 不进备份的数据：当前壁纸及其文件、图标缓存、壁纸索引缓存（都可以重新获取），以及自定义插件源码、授权、设置和私有数据。
 插件通过单独的 `.cnp.json` 导出；导入普通配置不会安装或执行第三方代码。

@@ -25,7 +25,7 @@
       <button type="button" class="icon-btn" data-ref="wallpaperBtn" title="壁纸" aria-label="壁纸">
         <i data-icon="image"></i>
       </button>
-      <button type="button" class="icon-btn" data-ref="editBtn" title="整理快捷方式" aria-label="整理快捷方式" aria-pressed="false">
+      <button type="button" class="icon-btn" data-ref="editBtn" title="整理布局与快捷方式" aria-label="整理布局与快捷方式" aria-pressed="false">
         <i data-icon="edit"></i><span class="icon-btn__label">完成</span>
       </button>
       <button type="button" class="icon-btn" data-ref="backupBtn" title="备份与恢复" aria-label="备份与恢复">
@@ -44,13 +44,13 @@
 
   <main class="stage">
     <!-- 时钟（features/clock） -->
-    <section class="hero" id="clock" aria-label="当前时间">
+    <section class="hero" id="clock" data-layout-id="clock" aria-label="当前时间">
       <time class="hero__time" data-ref="time">&nbsp;</time>
       <p class="hero__date" data-ref="date">&nbsp;</p>
     </section>
 
     <!-- 搜索栏（features/search/search-bar.js） -->
-    <form class="search" id="search" role="search" autocomplete="off">
+    <form class="search" id="search" data-layout-id="search" role="search" autocomplete="off">
       <div class="search__engine">
         <button type="button" class="search__engine-btn" data-ref="engineBtn"
                 aria-haspopup="listbox" aria-expanded="false" aria-label="切换搜索引擎">
@@ -76,7 +76,7 @@
     </form>
 
     <!-- 快捷方式网格（features/shortcuts/shortcut-grid.js） -->
-    <section class="shortcuts" id="shortcuts" aria-label="快捷方式"></section>
+    <section class="shortcuts" id="shortcuts" data-layout-id="shortcuts" aria-label="快捷方式"></section>
 
     <!-- 自定义插件唯一内容槽位（features/plugin-manager/runtime/plugin-host.js） -->
     <section class="plugin-widgets" id="plugin-widgets" data-plugin-slot="main.afterShortcuts"

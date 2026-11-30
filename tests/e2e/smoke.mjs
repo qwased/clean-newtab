@@ -396,7 +396,7 @@ await step("外观：切换主题与不透明度，并写入首屏提示", async
   assert.equal(await popover.locator('[data-ref="value"]').textContent(), "40%");
   assert.deepEqual(
     await page.evaluate(() => JSON.parse(localStorage.getItem("newtab:appearance"))),
-    { theme: "dark", glass: 0.4 }
+    { theme: "dark", glass: 0.4, hiddenModules: [] }
   );
   await shot("05-appearance-dark");
 

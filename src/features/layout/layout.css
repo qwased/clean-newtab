@@ -1,11 +1,10 @@
 /* 布局编辑模式与设置弹窗。由 styles/index.css 导入 features 层。 */
 
-@layer features {
-  /* ---------- 统一编辑模式外壳与抓手条 ---------- */
+/* ---------- 统一编辑模式外壳与抓手条 ---------- */
 
-  html.is-editing [data-layout-id]:not([data-layout-mode="free"]) {
-    position: relative;
-  }
+html.is-editing [data-layout-id]:not([data-layout-mode="free"]) {
+  position: relative;
+}
 
   .layout-frame {
     border-radius: var(--radius-lg);
@@ -310,4 +309,3 @@
       transition: none;
     }
   }
-}

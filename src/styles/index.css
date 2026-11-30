@@ -17,6 +17,7 @@
 @import url("controls.css") layer(components);
 @import url("overlays.css") layer(components);
 @import url("layout.css") layer(features);
+@import url("../features/layout/layout.css") layer(features);
 @import url("../features/search/search.css") layer(features);
 @import url("../features/shortcuts/shortcuts.css") layer(features);
 @import url("../features/wallpaper/wallpaper.css") layer(features);

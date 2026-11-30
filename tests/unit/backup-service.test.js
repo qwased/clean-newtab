@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { Store } from "../../src/core/store.js";
 import { BackupService } from "../../src/features/backup/backup-service.js";
+import { LayoutService } from "../../src/features/layout/layout-service.js";
+import { ShortcutService } from "../../src/features/shortcuts/shortcut-service.js";
+import { FakeArea } from "./helpers.js";
 
 /** 假参与者：记录被调用的情况 */
 function participant(name, { exported = {}, validate } = {}) {
@@ -92,4 +96,49 @@ test("导出的内容可以原样导回", async () => {
   assert.equal(result.ok, true);
   assert.equal(a.calls[0][1].theme, "light");
   assert.equal(a.calls[0][1].glassOpacity, 55);
+});
+
+test("集成 LayoutService：导出含 layout 的备份、导回恢复与 v1 无 layout 旧备份兼容", async () => {
+  const store = new Store(new FakeArea());
+  const shortcuts = new ShortcutService(store);
+  const layout = new LayoutService(store);
+  await store.load();
+
+  await layout.setModuleEnabled("clock", false);
+  await layout.updateModuleSize("search", { widthPct: 50, height: 46 });
+  await layout.setPluginPosition("local.demo.notes", { mode: "free", xPct: 12.5, yPct: -8.25 });
+
+  const backup = new BackupService([shortcuts, layout]);
+  const exported = backup.export();
+  assert.equal(exported.layout.modules.clock.enabled, false);
+  assert.deepEqual(exported.layout.modules.search.size, { widthPct: 50, height: 46 });
+  assert.deepEqual(exported.layout.plugins["local.demo.notes"], {
+    position: { mode: "free", xPct: 12.5, yPct: -8.25 }
+  });
+
+  // 重置恢复默认后，导回含 layout 的备份
+  await backup.reset();
+  assert.equal(layout.isModuleEnabled("clock"), true);
+  assert.equal(layout.getModule("search").size.widthPct, 100);
+  assert.equal("local.demo.notes" in layout.getState().plugins, false);
+
+  const restoreRes = await backup.import(JSON.stringify(exported));
+  assert.equal(restoreRes.ok, true);
+  assert.equal(layout.isModuleEnabled("clock"), false);
+  assert.deepEqual(layout.getModule("search").size, { widthPct: 50, height: 46 });
+  assert.deepEqual(layout.getPluginLayout("local.demo.notes"), {
+    position: { mode: "free", xPct: 12.5, yPct: -8.25 }
+  });
+
+  // 导入不含 layout 字段的 v1 旧备份时，应保留当前布局不被覆盖
+  const legacyV1Backup = JSON.stringify({
+    version: 1,
+    appName: "clean-newtab",
+    shortcuts: [{ id: "s1", name: "GitHub", url: "https://github.com" }]
+  });
+  const legacyRes = await backup.import(legacyV1Backup);
+  assert.equal(legacyRes.ok, true);
+  assert.equal(shortcuts.list.length, 1);
+  assert.equal(layout.isModuleEnabled("clock"), false);
+  assert.deepEqual(layout.getModule("search").size, { widthPct: 50, height: 46 });
 });
