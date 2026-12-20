@@ -143,4 +143,4 @@ npm run package     # 打包成可上传商店的 zip（dist/），只含运行�
 
 ## 许可证
 
-[MIT](LICENSE)
+[MITNC-1.0](LICENSE)
